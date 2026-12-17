@@ -1,0 +1,6 @@
+{
+  "name": "Aqua Root",
+  "description": "Smart IoT Drip Irrigation controller, ESP8266 Wi-Fi provisioning, Gemini AI agronomy advisor, and hardware store for AQUA ROOT INNOVATOR.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

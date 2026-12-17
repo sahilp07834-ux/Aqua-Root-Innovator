@@ -1,0 +1,254 @@
+package com.example.data.ai
+
+import android.util.Log
+import com.example.model.AiInsightResult
+import com.example.model.ChatMessage
+import com.example.model.PlantProfile
+import com.example.model.SensorTelemetry
+import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+
+private const val TAG = "FirebaseAiAgronomy"
+private const val PRIMARY_TIMEOUT_MS = 25_000L
+private const val FALLBACK_TIMEOUT_MS = 35_000L
+
+private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
+private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
+private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
+    "unavailable",
+    "overloaded",
+    "high demand",
+    "resource exhausted",
+    "resource_exhausted",
+    "quota",
+    "rate limit",
+    "too many requests",
+    "deadline exceeded",
+)
+
+interface AiAgronomyRepository {
+    suspend fun analyzeIrrigationPlan(
+        telemetry: SensorTelemetry,
+        plant: PlantProfile,
+        deepThinking: Boolean
+    ): Result<AiInsightResult>
+
+    fun streamChatReply(
+        history: List<ChatMessage>,
+        userMessage: String,
+        telemetry: SensorTelemetry,
+        plant: PlantProfile,
+        deepThinking: Boolean
+    ): Flow<String>
+}
+
+class FirebaseAiAgronomyRepository : AiAgronomyRepository {
+
+    private val insightSchema = Schema.obj(
+        properties = mapOf(
+            "headline" to Schema.string(description = "Short 4-8 word actionable irrigation status headline"),
+            "recommendation" to Schema.string(description = "Concise 2-3 sentence agronomy recommendation based on telemetry and plant profile"),
+            "irrigationWindow" to Schema.string(description = "Best time window or next check interval")
+        )
+    )
+
+    private val systemPromptText = """
+        You are AquaBot, the expert agronomy and IoT hardware advisor for AQUA ROOT INNOVATOR (NodeMCU ESP8266 smart drip irrigation kit with Capacitive Soil Moisture Sensor v1.2, Ultrasonic Tank Sensor, DHT22 temp/humidity, 5V submersible pump, Dual 18650 / 5V Adapter power, setup AP "AquaRoot-Setup" at 192.168.4.1, and Firebase paths /sensors/moisture, /sensors/temp, /sensors/humidity, /sensors/tank, /control/pump, /control/autoMode, /control/threshold).
+        Give practical, accurate, concise guidance grounded in the user's live sensor telemetry.
+    """.trimIndent()
+
+    private fun buildInsightModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            systemInstruction = content { text(systemPromptText) },
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = insightSchema
+                maxOutputTokens = 4096
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            }
+        )
+
+    private fun buildChatModel(
+        modelName: String,
+        level: ThinkingLevel
+    ): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            systemInstruction = content { text(systemPromptText) },
+            generationConfig = generationConfig {
+                // Do not set maxOutputTokens on High Thinking chat queries
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            }
+        )
+
+    private val primaryInsightLow by lazy {
+        buildInsightModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+    }
+    private val primaryInsightHigh by lazy {
+        buildInsightModel("gemini-4-hydrogen", ThinkingLevel.HIGH)
+    }
+    private val fallbackInsightModel by lazy {
+        buildInsightModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+    }
+
+    private val primaryChatLow by lazy {
+        buildChatModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+    }
+    private val primaryChatHigh by lazy {
+        buildChatModel("gemini-4-hydrogen", ThinkingLevel.HIGH)
+    }
+    private val fallbackChatModel by lazy {
+        buildChatModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+    }
+
+    private fun isTransientAiFailure(e: Exception): Boolean {
+        if (e is RequestTimeoutException || e is QuotaExceededException) {
+            return true
+        }
+        if (e is ServerException) {
+            val message = e.message.orEmpty().lowercase()
+            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
+                return false
+            }
+            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
+                TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
+        }
+        return false
+    }
+
+    private suspend fun <T> runWithFallback(
+        primary: GenerativeModel,
+        fallback: GenerativeModel,
+        block: suspend (GenerativeModel) -> T
+    ): T {
+        try {
+            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!isTransientAiFailure(e)) {
+                throw e
+            }
+            Log.w(TAG, "Primary model hit transient error; falling back", e)
+        }
+        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+    }
+
+    override suspend fun analyzeIrrigationPlan(
+        telemetry: SensorTelemetry,
+        plant: PlantProfile,
+        deepThinking: Boolean
+    ): Result<AiInsightResult> {
+        val prompt = """
+            Analyze this live AQUA ROOT INNOVATOR telemetry and return an irrigation plan JSON:
+            - Plant Profile: ${plant.name} (Ideal soil moisture ${plant.minMoisture}%-${plant.maxMoisture}%, Ideal temp ${plant.idealTempRange})
+            - Current Soil Moisture: ${telemetry.moisture}% (Status: ${telemetry.moistureStatus.label})
+            - Water Tank Level: ${telemetry.tankLevel}%
+            - Temperature: ${telemetry.temperatureC}°C, Humidity: ${telemetry.humidity}%
+            - Pump State: ${if (telemetry.isPumpOn) "RUNNING" else "OFF"}, Auto Mode: ${telemetry.autoMode} (${telemetry.minThreshold}%-${telemetry.maxThreshold}%)
+            - Power Source: ${telemetry.powerSource.label}
+        """.trimIndent()
+
+        return try {
+            val primary = if (deepThinking) primaryInsightHigh else primaryInsightLow
+            val jsonString = runWithFallback(primary, fallbackInsightModel) { model ->
+                val buffer = StringBuilder()
+                model.generateContentStream(prompt).collect { chunk ->
+                    val delta = chunk.text
+                    if (!delta.isNullOrEmpty()) {
+                        buffer.append(delta)
+                    }
+                }
+                buffer.toString()
+            }
+
+            if (jsonString.isBlank()) {
+                return Result.failure(IllegalStateException("Gemini returned an empty response."))
+            }
+
+            val json = JSONObject(jsonString)
+            Result.success(
+                AiInsightResult(
+                    headline = json.optString("headline", "Irrigation Analysis Ready"),
+                    recommendation = json.optString("recommendation", ""),
+                    irrigationWindow = json.optString("irrigationWindow", "Check again in 4 hours"),
+                    isDeepThinking = deepThinking,
+                    isSampleResponse = false
+                )
+            )
+        } catch (e: TimeoutCancellationException) {
+            Log.e(TAG, "AI insight timed out after fallback", e)
+            Result.failure(Exception("Gemini request timed out. Please try again."))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to generate Gemini irrigation plan", e)
+            Result.failure(e)
+        }
+    }
+
+    override fun streamChatReply(
+        history: List<ChatMessage>,
+        userMessage: String,
+        telemetry: SensorTelemetry,
+        plant: PlantProfile,
+        deepThinking: Boolean
+    ): Flow<String> = flow {
+        val sdkHistory: List<Content> = history
+            .filter { it.id != "welcome" && it.text.isNotBlank() }
+            .map { msg ->
+                content(if (msg.isUser) "user" else "model") {
+                    text(msg.text)
+                }
+            }
+
+        val enrichedPrompt = """
+            [Live Context: Plant=${plant.name}, Moisture=${telemetry.moisture}%, Tank=${telemetry.tankLevel}%, Temp=${telemetry.temperatureC}°C, Humidity=${telemetry.humidity}%, Pump=${if (telemetry.isPumpOn) "ON" else "OFF"}, Auto=${telemetry.autoMode} (${telemetry.minThreshold}-${telemetry.maxThreshold}%)]
+            User Question: $userMessage
+        """.trimIndent()
+
+        val primary = if (deepThinking) primaryChatHigh else primaryChatLow
+        val fullReply = runWithFallback(primary, fallbackChatModel) { model ->
+            val chat = model.startChat(history = sdkHistory)
+            val buffer = StringBuilder()
+            chat.sendMessageStream(enrichedPrompt).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    buffer.append(delta)
+                    emit(buffer.toString())
+                }
+            }
+            buffer.toString()
+        }
+
+        if (fullReply.isBlank()) {
+            throw IllegalStateException("Gemini returned an empty chat response.")
+        }
+    }
+}

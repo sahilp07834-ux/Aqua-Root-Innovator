@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "IrrigationProfile": {
+      "title": "IrrigationProfile",
+      "description": "Cloud-synced plant profile, auto-irrigation thresholds, and Wi-Fi SSID for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "selectedPlantId": { "type": "string" },
+        "autoMode": { "type": "boolean" },
+        "minThreshold": { "type": "integer" },
+        "maxThreshold": { "type": "integer" },
+        "powerSource": { "type": "string", "enum": ["DUAL_18650", "ADAPTER_5V"] },
+        "wifiSsid": { "type": "string" },
+        "rtdbUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "selectedPlantId", "autoMode", "minThreshold", "maxThreshold", "powerSource", "wifiSsid", "rtdbUrl", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Watering and NodeMCU telemetry activity event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "detail": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["PUMP_ON", "PUMP_OFF", "AUTO_TRIGGER", "LOW_WATER", "CLOUD_SYNC"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "detail", "eventType", "createdAt"]
+    },
+    "HardwareOrder": {
+      "title": "HardwareOrder",
+      "description": "User hardware kit order stored in My Orders.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderCode": { "type": "string" },
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "deliveryAddress": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "itemsSummary": { "type": "string" },
+        "totalInr": { "type": "integer" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "orderCode", "customerName", "phone", "deliveryAddress", "paymentMethod", "itemsSummary", "totalInr", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/IrrigationProfile" },
+      "description": "Per-user smart irrigation settings and device profile."
+    },
+    "/users/{userId}/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Per-user irrigation event log."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/HardwareOrder" },
+      "description": "Per-user AQUA ROOT INNOVATOR store orders."
+    }
+  }
+}

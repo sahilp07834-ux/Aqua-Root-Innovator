@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Aqua Root</string>
+    <string name="brand_full_name">AQUA ROOT INNOVATOR</string>
+    <string name="brand_tagline">Precision Smart Drip Irrigation • NodeMCU ESP8266</string>
+    <string name="tab_dashboard">Dashboard</string>
+    <string name="tab_connect">Connect</string>
+    <string name="tab_store">Store</string>
+    <string name="tab_support">Support</string>
+    <string name="nodemcu_hotspot_ssid">AquaRoot-Setup</string>
+    <string name="nodemcu_hotspot_ip">192.168.4.1</string>
+    <string name="delivery_email">ARI.Delivery.in@gmail.com</string>
+    <string name="official_email">ARI.Official.in@gmail.com</string>
+    <string name="instagram_handle">\@ARI.Oficial.in</string>
+    <string name="ai_powered_gemini">Gemini AI • Firebase AI Logic &amp; App Check Active</string>
+</resources>

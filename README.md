@@ -1,11 +1,82 @@
-<div align="center">
+# AQUA ROOT INNOVATOR — Smart Plant Drip Irrigation IoT
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A clean, modular IoT ecosystem for automated plant drip irrigation using **NodeMCU ESP8266**, **Blynk Cloud REST API (V0–V7)**, **Firebase Realtime Database**, and a mobile-first Progressive Web App.
 
-  <h1>Built with AI Studio</h2>
+---
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Repository Structure
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+```text
+.
+├── index.html                      # Mobile-first PWA shell & 4-tab layout
+├── styles.css                      # Eco-tech dark/light theme & glassmorphism UI
+├── app.js                          # 1.5s live polling, 8s heartbeat check, Blynk/RTDB sync & store
+├── firmware/
+│   └── aqua_root_nodemcu.ino       # Complete ESP8266 sketch (WiFiManager + Blynk V0–V7)
+├── .github/
+│   └── workflows/
+│       └── deploy.yml              # Auto-deploy static web app to GitHub Pages on push to main
+├── app/                            # Native Android (Kotlin + Jetpack Compose) companion app
+└── README.md
+```
 
-</div>
+---
+
+## NodeMCU ESP8266 Hardware Wiring
+
+| Component | NodeMCU Pin | Notes |
+| --- | --- | --- |
+| Capacitive Soil Moisture Sensor v1.2 | `A0` | Dry ~780, Wet ~320 (calibrate in sketch) |
+| 5V Relay Module (Water Pump) | `D1` (GPIO5) | Active HIGH triggers drip pump |
+| DHT22 Temperature & Humidity | `D4` (GPIO2) | Add 10kΩ pull-up resistor if bare sensor |
+| HC-SR04 Tank Sensor (`TRIG` / `ECHO`) | `D5` / `D6` | Measures reservoir level (25 cm empty → 3 cm full) |
+| Power Supply | `VIN` / `GND` | Dual 18650 Li-Ion pack or 5V USB adapter |
+
+---
+
+## Blynk Virtual Pins (`V0`–`V7`)
+
+| Pin | Direction | Description |
+| --- | --- | --- |
+| `V0` | Device → App | Soil Moisture (%) |
+| `V1` | Device → App | Water Tank Level (%) |
+| `V2` | Device → App | Temperature (°C) |
+| `V3` | Device → App | Humidity (%) |
+| `V4` | App ↔ Device | Manual Pump Switch (`1` = ON, `0` = OFF) |
+| `V5` | App ↔ Device | Auto-Irrigation Mode (`1` = Enabled, `0` = Paused) |
+| `V6` | App ↔ Device | Auto-Start Moisture Threshold (%) |
+| `V7` | Device → App | Heartbeat counter (checked every 1.5s; >8s stale = `DEVICE OFFLINE`) |
+
+If using **Firebase Realtime Database** instead of Blynk, mirror `/sensors/moisture`, `/sensors/tank`, `/sensors/temp`, `/sensors/humidity`, `/sensors/heartbeat`, `/control/pump`, `/control/autoMode`, and `/control/threshold`.
+
+---
+
+## Flashing & Wi-Fi Provisioning (`192.168.4.1`)
+
+1. Open `firmware/aqua_root_nodemcu.ino` in **Arduino IDE** (`ESP8266 Board 3.x`).
+2. Install libraries from Library Manager: **`WiFiManager`** (by tzapu) and **`DHT sensor library`** (by Adafruit).
+3. Flash the sketch to your NodeMCU ESP8266.
+4. On your phone, connect Wi-Fi to hotspot **`AquaRoot-Setup`**.
+5. Open the **Connect** tab in the app (or visit `http://192.168.4.1` in a browser), enter your 2.4 GHz Home Wi-Fi SSID/Password and Blynk Auth Token, and submit to `/wifisave`.
+6. Reconnect your phone to Home Wi-Fi, save your Blynk Auth Token (or Firebase RTDB URL) in Step 3, and confirm green **`LIVE CONNECTED`** status on the Dashboard.
+
+---
+
+## GitHub Pages Deployment
+
+1. Push this repository to `main`:
+   ```bash
+   git add .
+   git commit -m "Add AQUA ROOT INNOVATOR web app, firmware, and CI deploy"
+   git push -u origin main
+   ```
+2. On GitHub, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
+3. Every `git push` to `main` automatically runs `.github/workflows/deploy.yml` and publishes `index.html`, `styles.css`, `app.js`, and `firmware/aqua_root_nodemcu.ino` cleanly.
+
+---
+
+## Support & Hardware Orders
+
+- **Kit Orders:** `ARI.Delivery.in@gmail.com`
+- **Official Support:** `ARI.Official.in@gmail.com`
+- **Instagram:** `@ARI.Oficial.in`

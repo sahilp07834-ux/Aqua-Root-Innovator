@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05130f" />
+  <meta name="description" content="AQUA ROOT INNOVATOR — NodeMCU ESP8266 Smart Drip Irrigation PWA with Blynk V0–V7, Firebase RTDB, and WiFiManager provisioning." />
+  <title>AQUA ROOT INNOVATOR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Bar -->
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">AR</div>
+        <div>
+          <h1 class="brand-title">AQUA ROOT INNOVATOR</h1>
+          <p class="brand-subtitle" id="headerSubtitle">Dashboard • Smart Drip IoT</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Toggle dark or light theme" title="Toggle Theme">
+          <span id="themeIcon" aria-hidden="true">☀</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="main-content">
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="view-dashboard" class="tab-view active" aria-label="Dashboard">
+        <!-- Device Status & Profile Card -->
+        <article class="glass-card highlight-border">
+          <div class="row-between wrap-gap">
+            <div id="connectionBadge" class="status-pill offline">
+              <span class="pulse-dot"></span>
+              <span id="connectionBadgeText">DEVICE OFFLINE • SIM</span>
+            </div>
+
+            <button id="powerSourceBtn" class="chip-btn" type="button" aria-label="Cycle power source">
+              <span aria-hidden="true">⚡</span>
+              <span id="powerSourceText">Dual 18650 • 86%</span>
+            </button>
+          </div>
+
+          <div class="row-between meta-row">
+            <div>
+              <p class="meta-label">Sync Engine</p>
+              <p id="syncStatusText" class="meta-status">Simulation Mode • Heartbeat V7 #0</p>
+            </div>
+            <label class="switch-row" for="simModeToggle">
+              <span class="meta-label">Sim</span>
+              <input id="simModeToggle" type="checkbox" class="toggle-input" checked />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="profile-chips" id="plantProfileRow" role="group" aria-label="Plant profiles"></div>
+
+          <div id="simControlsWrapper">
+            <button id="toggleSimSlidersBtn" class="text-link-btn" type="button">
+              Test Sensors Without Hardware (Tap to Adjust)
+            </button>
+            <div id="simSlidersPanel" class="sim-panel hidden">
+              <label class="slider-label" for="simMoistureSlider">
+                Test Soil Moisture: <strong id="simMoistureLabel">42%</strong>
+              </label>
+              <input id="simMoistureSlider" type="range" min="0" max="100" value="42" />
+
+              <label class="slider-label" for="simTankSlider">
+                Test Water Tank: <strong id="simTankLabel">75%</strong> (&lt;20% triggers alert)
+              </label>
+              <input id="simTankSlider" type="range" min="0" max="100" value="75" />
+            </div>
+          </div>
+        </article>
+
+        <!-- Low Water Warning Banner -->
+        <div id="lowWaterBanner" class="alert-banner hidden" role="alert">
+          <span class="alert-icon" aria-hidden="true">⚠</span>
+          <div>
+            <h2 class="alert-title">Low Water Tank Alert (<span id="alertTankPct">15</span>%)</h2>
+            <p class="alert-desc">Reservoir is below 20%. Refill soon to prevent dry-run pump lockout.</p>
+          </div>
+        </div>
+
+        <!-- Primary Gauges: Soil Moisture & Water Tank -->
+        <div class="grid-2">
+          <article class="glass-card center-card">
+            <h2 class="card-kicker">Soil Moisture (V0)</h2>
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="gauge-bg" cx="60" cy="60" r="50" />
+                <circle id="moistureGaugeArc" class="gauge-arc" cx="60" cy="60" r="50" />
+              </svg>
+              <div class="gauge-center">
+                <span id="moistureValue" class="metric-big mono">42%</span>
+                <span id="moistureStatusBadge" class="mini-status optimal">Optimal</span>
+              </div>
+            </div>
+            <p id="moistureTargetText" class="card-foot">Target: 30%–70%</p>
+          </article>
+
+          <article class="glass-card center-card">
+            <h2 class="card-kicker">Water Tank (V1)</h2>
+            <div class="tank-visual" aria-hidden="true">
+              <div id="tankFillBar" class="tank-fill" style="height: 75%;"></div>
+              <span id="tankValue" class="tank-pct mono">75%</span>
+            </div>
+            <p id="tankStatusText" class="card-foot">Reservoir Healthy</p>
+          </article>
+        </div>
+
+        <!-- Temperature & Humidity Cards -->
+        <div class="grid-2">
+          <article class="glass-card metric-row-card">
+            <div class="icon-circle warn-bg" aria-hidden="true">🌡</div>
+            <div>
+              <p class="card-kicker">Temperature (V2)</p>
+              <p id="tempValue" class="metric-med mono">26.4°C</p>
+            </div>
+          </article>
+
+          <article class="glass-card metric-row-card">
+            <div class="icon-circle water-bg" aria-hidden="true">💧</div>
+            <div>
+              <p class="card-kicker">Humidity (V3)</p>
+              <p id="humidityValue" class="metric-med mono">61%</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Water Pump Control & Auto-Irrigation -->
+        <article id="pumpControlCard" class="glass-card">
+          <div class="row-between wrap-gap">
+            <div class="pump-head">
+              <div id="pumpIconCircle" class="icon-circle neutral-bg" aria-hidden="true">🚿</div>
+              <div>
+                <div class="row-inline">
+                  <h2 class="card-title">Water Pump Control</h2>
+                  <span id="pumpSyncBadge" class="sync-badge hidden">
+                    <span class="spinner" aria-hidden="true"></span>
+                    Syncing...
+                  </span>
+                </div>
+                <p id="pumpSubtitle" class="meta-label">STANDBY • 5V Relay Off (V4=0)</p>
+              </div>
+            </div>
+
+            <button id="pumpToggleBtn" class="btn-primary pump-btn" type="button">
+              PUMP ON
+            </button>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="row-between">
+            <div>
+              <h3 class="card-subtitle">Auto-Irrigation Mode (V5)</h3>
+              <p id="autoRuleText" class="meta-label">Auto-start below 30% and stop at 70%</p>
+            </div>
+            <label class="switch-row" for="autoModeToggle">
+              <input id="autoModeToggle" type="checkbox" class="toggle-input" checked />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="threshold-grid">
+            <div>
+              <label class="slider-label" for="minThresholdSlider">
+                Start &lt; <strong id="minThresholdLabel" class="warn-text">30%</strong> (V6)
+              </label>
+              <input id="minThresholdSlider" type="range" min="10" max="80" value="30" />
+            </div>
+            <div>
+              <label class="slider-label" for="maxThresholdSlider">
+                Stop &ge; <strong id="maxThresholdLabel" class="optimal-text">70%</strong>
+              </label>
+              <input id="maxThresholdSlider" type="range" min="20" max="95" value="70" />
+            </div>
+          </div>
+        </article>
+
+        <!-- Watering Activity Log -->
+        <div class="section-head">
+          <h2 class="section-title">Watering Activity Log</h2>
+          <button id="clearLogsBtn" class="text-link-btn" type="button">Clear</button>
+        </div>
+        <div id="activityLogList" class="stack-list"></div>
+      </section>
+
+      <!-- ==================== TAB 2: CONNECT ==================== -->
+      <section id="view-connect" class="tab-view" aria-label="Connect">
+        <article class="glass-card highlight-border">
+          <div class="row-between">
+            <h2 class="card-title">NodeMCU ESP8266 Setup</h2>
+            <span id="wizardBadge" class="mini-pill">Step 1 / 3</span>
+          </div>
+
+          <div class="wizard-tabs" role="tablist">
+            <button class="wizard-tab active" data-step="1" type="button">1. Hotspot</button>
+            <button class="wizard-tab" data-step="2" type="button">2. Wi-Fi</button>
+            <button class="wizard-tab" data-step="3" type="button">3. Cloud</button>
+          </div>
+
+          <!-- Step 1 -->
+          <div id="wizardStep1" class="wizard-pane active">
+            <h3 class="card-subtitle">Connect to Hotspot "AquaRoot-Setup"</h3>
+            <p class="body-muted">Power on your AQUA ROOT INNOVATOR kit, then connect your phone's Wi-Fi to the NodeMCU Access Point:</p>
+            <div class="code-callout mono">
+              <div>Hotspot SSID: <strong>AquaRoot-Setup</strong></div>
+              <div>Portal URL: <strong>http://192.168.4.1/wifisave</strong></div>
+            </div>
+            <button id="goStep2Btn" class="btn-primary full-width" type="button">Next: Enter Home Wi-Fi</button>
+          </div>
+
+          <!-- Step 2 -->
+          <div id="wizardStep2" class="wizard-pane">
+            <h3 class="card-subtitle">Push Home Wi-Fi to 192.168.4.1/wifisave</h3>
+            <label class="field-label" for="wifiSsidInput">Home 2.4 GHz Wi-Fi SSID</label>
+            <input id="wifiSsidInput" class="text-input" type="text" placeholder="e.g. Home_WiFi_2.4G" />
+
+            <label class="field-label" for="wifiPassInput">Wi-Fi Password</label>
+            <input id="wifiPassInput" class="text-input" type="password" placeholder="Enter router password" />
+
+            <button id="sendWifiProvisionBtn" class="btn-primary full-width" type="button">
+              Send to 192.168.4.1/wifisave
+            </button>
+            <div class="grid-2 mt-8">
+              <a class="btn-outline center-btn" href="http://192.168.4.1" target="_blank" rel="noopener noreferrer">
+                Open 192.168.4.1
+              </a>
+              <button id="goStep3Btn" class="btn-secondary" type="button">Step 3: Token</button>
+            </div>
+            <div id="provisionStatusBox" class="info-box hidden"></div>
+          </div>
+
+          <!-- Step 3 -->
+          <div id="wizardStep3" class="wizard-pane">
+            <h3 class="card-subtitle">Blynk Auth Token or Firebase URL</h3>
+            <p class="body-muted">Reconnect to your home Wi-Fi, then save your Blynk Auth Token (V0–V7) or Firebase RTDB URL to start 1.5s live polling.</p>
+            <button id="jumpCloudFormBtn" class="btn-primary full-width" type="button">Configure Cloud Sync Below</button>
+          </div>
+        </article>
+
+        <!-- Cloud Sync Config Card -->
+        <article class="glass-card" id="cloudConfigCard">
+          <h2 class="card-title">Live Cloud Engine (Blynk + Firebase)</h2>
+          <p id="connectCloudStatus" class="meta-label">Saved in browser localStorage • Polls every 1.5 seconds</p>
+
+          <div class="provider-row">
+            <button class="provider-chip active" data-provider="blynk" type="button">Blynk Cloud (V0–V7)</button>
+            <button class="provider-chip" data-provider="firebase" type="button">Firebase RTDB</button>
+            <button class="provider-chip" data-provider="simulation" type="button">Simulation</button>
+          </div>
+
+          <label class="field-label" for="blynkTokenInput">Blynk Auth Token</label>
+          <input id="blynkTokenInput" class="text-input mono" type="text" placeholder="Paste 32-character Blynk Auth Token" />
+          <p class="pin-legend mono">V0 Moisture • V1 Tank • V2 Temp • V3 Hum • V4 Pump • V5 Auto • V6 Thresh • V7 Heartbeat</p>
+
+          <label class="field-label" for="rtdbUrlInput">Firebase Realtime Database URL (Optional)</label>
+          <input id="rtdbUrlInput" class="text-input mono" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+
+          <label class="field-label" for="rtdbSecretInput">Firebase Database Secret / API Key (Optional)</label>
+          <input id="rtdbSecretInput" class="text-input mono" type="text" placeholder="Optional auth token" />
+
+          <div class="grid-2 mt-12">
+            <button id="resetCloudConfigBtn" class="btn-outline" type="button">Demo Mode</button>
+            <button id="saveCloudConfigBtn" class="btn-primary" type="button">Save &amp; Sync</button>
+          </div>
+        </article>
+
+        <!-- NodeMCU Sketch Card -->
+        <article class="glass-card">
+          <div class="row-between">
+            <div>
+              <h2 class="card-title">NodeMCU Arduino C++ Sketch</h2>
+              <p class="meta-label">firmware/aqua_root_nodemcu.ino • WiFiManager + Blynk V0–V7</p>
+            </div>
+            <button id="toggleCodeBtn" class="btn-outline small-btn" type="button">Preview</button>
+          </div>
+
+          <pre id="arduinoCodePreview" class="code-box hidden mono"></pre>
+
+          <div class="grid-2 mt-12">
+            <a class="btn-outline center-btn" href="./firmware/aqua_root_nodemcu.ino" download="aqua_root_nodemcu.ino">Download .ino</a>
+            <button id="copySketchBtn" class="btn-primary" type="button">Copy Sketch</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 3: STORE ==================== -->
+      <section id="view-store" class="tab-view" aria-label="Store">
+        <div class="section-head">
+          <h2 class="section-title">Hardware Kits &amp; Sensors</h2>
+          <button id="openCartBtn" class="btn-primary small-btn" type="button">
+            Cart (<span id="cartCountText">0</span>)
+          </button>
+        </div>
+
+        <div id="storeCatalogList" class="stack-list"></div>
+
+        <div class="section-head mt-16">
+          <h2 class="section-title">My Orders</h2>
+        </div>
+        <div id="ordersList" class="stack-list"></div>
+      </section>
+
+      <!-- ==================== TAB 4: SUPPORT ==================== -->
+      <section id="view-support" class="tab-view" aria-label="Support">
+        <article class="glass-card highlight-border">
+          <h2 class="card-title">AQUA ROOT INNOVATOR</h2>
+          <p class="body-muted">Precision IoT drip irrigation powered by NodeMCU ESP8266, corrosion-proof capacitive sensing, and real-time Blynk/Firebase telemetry.</p>
+          <div class="grid-2 mt-12">
+            <a class="btn-primary center-btn" href="mailto:ARI.Official.in@gmail.com?subject=AQUA%20ROOT%20Support">Email Official</a>
+            <a class="btn-outline center-btn" href="https://instagram.com/ARI.Oficial.in" target="_blank" rel="noopener noreferrer">@ARI.Oficial.in</a>
+          </div>
+        </article>
+
+        <article class="glass-card">
+          <h2 class="card-title">Quick Troubleshooting</h2>
+          <div class="faq-item">
+            <h3>Device shows "DEVICE OFFLINE"</h3>
+            <p class="body-muted">Confirm NodeMCU is on 2.4 GHz Wi-Fi and pushing heartbeat pin V7 every 1.5s. If V7 does not increment for 8 seconds, status switches to DEVICE OFFLINE.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Cannot reach 192.168.4.1/wifisave</h3>
+            <p class="body-muted">Disable mobile data temporarily while connected to "AquaRoot-Setup", or tap Open 192.168.4.1 in your mobile browser.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Pump locked out</h3>
+            <p class="body-muted">Safety cutoff prevents dry-running when Water Tank (V1) drops below 15%. Refill reservoir to resume pumping.</p>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-tab="dashboard" type="button">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn" data-tab="connect" type="button">
+        <span class="nav-icon" aria-hidden="true">📡</span>
+        <span>Connect</span>
+      </button>
+      <button class="nav-btn" data-tab="store" type="button">
+        <span class="nav-icon" aria-hidden="true">🛒</span>
+        <span>Store</span>
+        <span id="cartNavBadge" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-btn" data-tab="support" type="button">
+        <span class="nav-icon" aria-hidden="true">🛠</span>
+        <span>Support</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Cart & Checkout Modal -->
+  <div id="cartModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <h2 id="cartModalTitle" class="card-title">Cart &amp; Checkout</h2>
+        <button id="closeCartModalBtn" class="icon-btn" type="button" aria-label="Close checkout">✕</button>
+      </div>
+      <div id="cartItemsContainer" class="stack-list mt-12"></div>
+      <div id="checkoutFormWrapper" class="mt-12">
+        <div class="row-between total-row">
+          <span>Order Total</span>
+          <strong id="cartTotalText" class="mono">₹0</strong>
+        </div>
+
+        <form id="checkoutForm" class="checkout-form">
+          <label class="field-label" for="custName">Full Name</label>
+          <input id="custName" class="text-input" type="text" required placeholder="Your full name" />
+
+          <label class="field-label" for="custPhone">Phone Number</label>
+          <input id="custPhone" class="text-input" type="tel" required placeholder="+91 98XXXXXXXX" />
+
+          <label class="field-label" for="custAddress">Delivery Address</label>
+          <textarea id="custAddress" class="text-input" rows="2" required placeholder="House, Street, City, PIN"></textarea>
+
+          <label class="field-label" for="custPayment">Payment Method</label>
+          <select id="custPayment" class="text-input">
+            <option value="UPI Instant Pay">UPI Instant Pay (GPay / PhonePe / Paytm)</option>
+            <option value="Cash on Delivery">Cash on Delivery</option>
+          </select>
+
+          <button class="btn-primary full-width mt-12" type="submit">Place Order</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Confirmation Modal -->
+  <div id="orderConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="orderConfirmTitle">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <h2 id="orderConfirmTitle" class="card-title optimal-text">Order Placed!</h2>
+        <button id="closeOrderModalBtn" class="icon-btn" type="button" aria-label="Close confirmation">✕</button>
+      </div>
+      <p id="orderConfirmSummary" class="body-muted mt-12"></p>
+      <div class="stack-list mt-12">
+        <a id="confirmEmailBtn" class="btn-primary center-btn" href="#">Confirm via Email (ARI.Delivery.in@gmail.com)</a>
+        <a id="confirmWhatsappBtn" class="btn-outline center-btn" href="#" target="_blank" rel="noopener noreferrer">Send WhatsApp Order Summary</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
