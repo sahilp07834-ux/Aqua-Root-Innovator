@@ -1,7 +1,7 @@
 name: Deploy AQUA ROOT INNOVATOR Web App
 
 on:
-  # Automatically deploy on every push to the main branch
+  # Automatically run on every push to the main branch
   push:
     branches:
       - main
@@ -14,7 +14,7 @@ permissions:
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued behind an active one
+# Allow only one concurrent deployment at a time
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -23,12 +23,13 @@ jobs:
   build:
     name: Build Static Bundle
     runs-on: ubuntu-latest
+    outputs:
+      pages_enabled: ${{ steps.pages_check.outputs.enabled }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      # NOTE: This web app uses vanilla HTML, CSS, and JS (no package.json / bundler),
-      # so actions/setup-node@v4 is not required.
+      # Pure HTML/CSS/JS app (no package.json / Node bundler needed)
       - name: Build static assets into ./dist
         run: |
           rm -rf dist
@@ -36,26 +37,62 @@ jobs:
           cp index.html styles.css app.js dist/
           cp firmware/aqua_root_nodemcu.ino dist/firmware/
           touch dist/.nojekyll
-          # Verify required entry point exists before uploading to Pages
           test -f dist/index.html || { echo "Error: dist/index.html is missing"; exit 1; }
           ls -la dist dist/firmware
 
-      # IMPORTANT: If this step fails with "HttpError: Not Found", GitHub Pages is not
-      # enabled yet for this repo. Go to:
-      #   Settings -> Pages -> Build and deployment -> Source -> GitHub Actions
-      # (Private repos on the GitHub Free plan require switching to Public or using Netlify.)
-      # Then re-run this workflow via the "workflow_dispatch" button in the Actions tab.
+      # Check whether GitHub Pages is enabled in Settings before calling configure-pages
+      # so the workflow gives clear instructions instead of crashing with HttpError: Not Found.
+      # NOTE: Enabling Pages via `enablement: true` requires a custom admin PAT, not GITHUB_TOKEN.
+      - name: Check GitHub Pages status
+        id: pages_check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" > /tmp/pages.json 2>/tmp/pages.err; then
+            BUILD_TYPE=$(jq -r '.build_type // "unknown"' /tmp/pages.json)
+            if [ "$BUILD_TYPE" = "workflow" ]; then
+              echo "enabled=true" >> "$GITHUB_OUTPUT"
+              echo "GitHub Pages is enabled with GitHub Actions source."
+            else
+              echo "enabled=false" >> "$GITHUB_OUTPUT"
+              echo "::warning::GitHub Pages source is set to '$BUILD_TYPE'. Change Settings -> Pages -> Build and deployment -> Source to 'GitHub Actions', then re-run."
+              {
+                echo "### Action Required: Switch GitHub Pages Source"
+                echo "1. Open **Settings → Pages → Build and deployment → Source**."
+                echo "2. Select **GitHub Actions** (currently \`$BUILD_TYPE\`)."
+                echo "3. Re-run this workflow from the **Actions** tab (**Run workflow**)."
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::GitHub Pages is not enabled yet (API returned Not Found). Enable it under Settings -> Pages -> Build and deployment -> Source -> GitHub Actions, then re-run this workflow."
+            {
+              echo "### Action Required: Enable GitHub Pages (One-Time Setup)"
+              echo "GitHub Pages is currently **disabled** on this repository (default \`GITHUB_TOKEN\` cannot enable it automatically)."
+              echo ""
+              echo "1. Open **Settings → Pages → Build and deployment → Source**."
+              echo "2. Select **GitHub Actions**."
+              echo "3. Return to **Actions → Deploy AQUA ROOT INNOVATOR Web App → Run workflow**."
+              echo ""
+              echo "> **Private repo on GitHub Free?** Free plans cannot host GitHub Pages on private repos. Switch visibility to **Public** (**Settings → General → Change visibility**) or deploy the static files on **Netlify**."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
+        if: steps.pages_check.outputs.enabled == 'true'
+        uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        if: steps.pages_check.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v4
         with:
           path: ./dist
+          include-hidden-files: true
 
   deploy:
     name: Deploy to GitHub Pages
     needs: build
+    if: needs.build.outputs.pages_enabled == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -63,4 +100,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

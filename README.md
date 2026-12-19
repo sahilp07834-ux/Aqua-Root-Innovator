@@ -75,11 +75,13 @@ If using **Firebase Realtime Database** instead of Blynk, mirror `/sensors/moist
 
 ### Fix Setup GitHub Pages Error (`HttpError: Not Found`)
 
-If `actions/configure-pages@v5` fails with `HttpError: Not Found`, GitHub Pages is not enabled yet for the repository:
+GitHub's default `GITHUB_TOKEN` cannot enable GitHub Pages automatically (even if `enablement: true` is added—it requires a custom admin PAT). The workflow now checks Pages status first and uses Node 24-compatible actions (`checkout@v5`, `configure-pages@v6`, `upload-pages-artifact@v4`, `deploy-pages@v5`).
+
+To complete the one-time setup:
 
 1. Open your **GitHub Repo → Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
 2. Go to the **Actions** tab, select **Deploy AQUA ROOT INNOVATOR Web App**, and click **Run workflow** (`workflow_dispatch`) to re-run manually.
-3. **Private repo on the Free plan?** GitHub Free blocks GitHub Pages on private repositories. Either switch the repository to **Public** (**Settings → General → Danger Zone → Change visibility**), or deploy the static files (`./dist` / root HTML, CSS, JS) via a **GitHub Actions artifact** or **Netlify** (drag-and-drop or connect the GitHub repo with publish directory `.`).
+3. **Private repo on the Free plan?** GitHub Free blocks GitHub Pages on private repositories. Either switch the repository to **Public** (**Settings → General → Danger Zone → Change visibility**), or deploy the static files (`index.html`, `styles.css`, `app.js`, `firmware/`) via **Netlify** (drag-and-drop or connect the GitHub repo with publish directory `.`).
 
 ---
 
