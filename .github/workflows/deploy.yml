@@ -1,43 +1,60 @@
 name: Deploy AQUA ROOT INNOVATOR Web App
 
 on:
+  # Automatically deploy on every push to the main branch
   push:
     branches:
       - main
+  # Allows manual re-runs from the Actions tab after enabling GitHub Pages
   workflow_dispatch:
 
+# Required permissions for GitHub Pages deployment via OIDC
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# Allow only one concurrent deployment, skipping runs queued behind an active one
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
   build:
+    name: Build Static Bundle
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Stage static web bundle
+      # NOTE: This web app uses vanilla HTML, CSS, and JS (no package.json / bundler),
+      # so actions/setup-node@v4 is not required.
+      - name: Build static assets into ./dist
         run: |
-          mkdir -p _site/firmware
-          cp index.html styles.css app.js _site/
-          cp firmware/aqua_root_nodemcu.ino _site/firmware/
-          touch _site/.nojekyll
+          rm -rf dist
+          mkdir -p dist/firmware
+          cp index.html styles.css app.js dist/
+          cp firmware/aqua_root_nodemcu.ino dist/firmware/
+          touch dist/.nojekyll
+          # Verify required entry point exists before uploading to Pages
+          test -f dist/index.html || { echo "Error: dist/index.html is missing"; exit 1; }
+          ls -la dist dist/firmware
 
+      # IMPORTANT: If this step fails with "HttpError: Not Found", GitHub Pages is not
+      # enabled yet for this repo. Go to:
+      #   Settings -> Pages -> Build and deployment -> Source -> GitHub Actions
+      # (Private repos on the GitHub Free plan require switching to Public or using Netlify.)
+      # Then re-run this workflow via the "workflow_dispatch" button in the Actions tab.
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./_site
+          path: ./dist
 
   deploy:
+    name: Deploy to GitHub Pages
     needs: build
     runs-on: ubuntu-latest
     environment:

@@ -71,7 +71,15 @@ If using **Firebase Realtime Database** instead of Blynk, mirror `/sensors/moist
    git push -u origin main
    ```
 2. On GitHub, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
-3. Every `git push` to `main` automatically runs `.github/workflows/deploy.yml` and publishes `index.html`, `styles.css`, `app.js`, and `firmware/aqua_root_nodemcu.ino` cleanly.
+3. Every `git push` to `main` automatically runs `.github/workflows/deploy.yml`, builds the static files into `./dist` (verifying `index.html` exists), and deploys `index.html`, `styles.css`, `app.js`, and `firmware/aqua_root_nodemcu.ino`.
+
+### Fix Setup GitHub Pages Error (`HttpError: Not Found`)
+
+If `actions/configure-pages@v5` fails with `HttpError: Not Found`, GitHub Pages is not enabled yet for the repository:
+
+1. Open your **GitHub Repo → Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
+2. Go to the **Actions** tab, select **Deploy AQUA ROOT INNOVATOR Web App**, and click **Run workflow** (`workflow_dispatch`) to re-run manually.
+3. **Private repo on the Free plan?** GitHub Free blocks GitHub Pages on private repositories. Either switch the repository to **Public** (**Settings → General → Danger Zone → Change visibility**), or deploy the static files (`./dist` / root HTML, CSS, JS) via a **GitHub Actions artifact** or **Netlify** (drag-and-drop or connect the GitHub repo with publish directory `.`).
 
 ---
 
