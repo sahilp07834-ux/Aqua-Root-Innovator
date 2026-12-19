@@ -85,6 +85,20 @@ To complete the one-time setup:
 
 ---
 
+## Automated Android APK Build (Capacitor + GitHub Actions)
+
+Every `push` to `main` (or a manual run via **Actions → Build Android APK (Capacitor) → Run workflow**) builds an installable Android APK (`in.aquarootinnovator.app`) using Capacitor 6, Java 17, Android SDK 34, and Gradle (`assembleDebug`):
+
+1. **Download from GitHub Releases (easiest):**
+   Open your repository's **Releases** page → **`latest-apk`** → download **`app-debug.apk`**.
+2. **Download from GitHub Actions Artifacts:**
+   Open **Actions** → select the latest **Build Android APK (Capacitor)** run → scroll to **Artifacts** → download **`aqua-root-innovator-debug-apk`** and unzip `app-debug.apk`.
+3. **Install on Android:** Open `app-debug.apk` on your phone (enable *Install unknown apps* if prompted).
+
+`android/app/src/main/AndroidManifest.xml` includes `INTERNET` and `ACCESS_NETWORK_STATE`, and `android/app/src/main/res/xml/network_security_config.xml` permits local HTTP access strictly for `192.168.4.1` and `localhost` so **Blynk Cloud**, **Firebase RTDB**, and **NodeMCU WiFiManager (`192.168.4.1/wifisave`)** all work inside the APK.
+
+---
+
 ## Support & Hardware Orders
 
 - **Kit Orders:** `ARI.Delivery.in@gmail.com`
