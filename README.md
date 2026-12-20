@@ -97,6 +97,14 @@ Every `push` to `main` (or a manual run via **Actions → Build Android APK (Cap
 
 `android/app/src/main/AndroidManifest.xml` includes `INTERNET` and `ACCESS_NETWORK_STATE`, and `android/app/src/main/res/xml/network_security_config.xml` permits local HTTP access strictly for `192.168.4.1` and `localhost` so **Blynk Cloud**, **Firebase RTDB**, and **NodeMCU WiFiManager (`192.168.4.1/wifisave`)** all work inside the APK.
 
+### Fix: Android Shows `"App not installed."`
+
+The workflow verifies v1 + v2 + v3 signatures (`apksigner`) and bumps `versionCode` on every run. If Package Installer still shows **`App not installed.`**:
+
+1. **Uninstall the previous version first:** GitHub Actions runners generate a fresh debug signing key unless you set the `ANDROID_KEYSTORE_BASE64` secret. If an older `AQUA ROOT INNOVATOR` APK is already on your phone, go to **Settings → Apps → AQUA ROOT INNOVATOR → Uninstall**, then install the new `app-debug.apk`.
+2. **Allow installation if warned:** If Google Play Protect / Samsung Auto Blocker prompts, tap **More details → Install anyway**.
+3. **Optional seamless updates (no uninstall needed):** Encode your local `debug.keystore` with `base64` and save it in **GitHub Repo → Settings → Secrets and variables → Actions** as `ANDROID_KEYSTORE_BASE64` (plus optional `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+
 ---
 
 ## Support & Hardware Orders
