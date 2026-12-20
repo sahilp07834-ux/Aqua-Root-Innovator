@@ -33,12 +33,13 @@ jobs:
       - name: Build static assets into ./dist
         run: |
           rm -rf dist
-          mkdir -p dist/firmware
+          mkdir -p dist/firmware dist/assets
           cp index.html styles.css app.js dist/
+          cp assets/* dist/assets/
           cp firmware/aqua_root_nodemcu.ino dist/firmware/
           touch dist/.nojekyll
           test -f dist/index.html || { echo "Error: dist/index.html is missing"; exit 1; }
-          ls -la dist dist/firmware
+          ls -la dist dist/assets dist/firmware
 
       # Check whether GitHub Pages is enabled in Settings before calling configure-pages
       # so the workflow gives clear instructions instead of crashing with HttpError: Not Found.

@@ -44,15 +44,26 @@ jobs:
 
       - name: Initialize Capacitor & sync web app
         run: |
-          rm -rf .cap-build
-          mkdir -p .cap-build/www/firmware
+          rm -rf cap-build
+          mkdir -p cap-build/www/firmware cap-build/www/assets
 
-          # Copy static web app files into Capacitor webDir (www)
-          cp index.html styles.css app.js .cap-build/www/
-          cp firmware/aqua_root_nodemcu.ino .cap-build/www/firmware/
+          # Copy static web app files, firmware sketch, and logo assets into Capacitor webDir (www)
+          cp index.html styles.css app.js cap-build/www/
+          cp assets/* cap-build/www/assets/
+          cp firmware/aqua_root_nodemcu.ino cap-build/www/firmware/
 
-          cd .cap-build
-          npm init -y > /dev/null
+          cd cap-build
+
+          # Write an explicit valid package.json (avoids npm "Invalid name" error from dot-prefixed dirs)
+          cat > package.json <<'EOF'
+          {
+            "name": "aqua-root-innovator",
+            "version": "1.0.0",
+            "private": true,
+            "description": "AQUA ROOT INNOVATOR Capacitor Android wrapper"
+          }
+          EOF
+
           npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
           # Configure Capacitor with appId in.aquarootinnovator.app
@@ -81,11 +92,19 @@ jobs:
           cp ../android/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp ../android/app/src/main/res/xml/network_security_config.xml android/app/src/main/res/xml/network_security_config.xml
 
+          # Apply custom AQUA ROOT INNOVATOR adaptive & legacy launcher icons (replaces Capacitor default)
+          rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
+          cp ../android/app/src/main/res/drawable/aqua_root_icon.jpg android/app/src/main/res/drawable/
+          cp ../android/app/src/main/res/drawable/ic_launcher_background.xml android/app/src/main/res/drawable/
+          cp ../android/app/src/main/res/drawable/ic_launcher_foreground.xml android/app/src/main/res/drawable/
+          cp -r ../android/app/src/main/res/mipmap-* android/app/src/main/res/
+
           # Sync web assets and manifest configuration into Android project
           npx cap sync android
 
       - name: Build Debug APK with Gradle (assembleDebug)
-        working-directory: .cap-build/android
+        working-directory: cap-build/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
@@ -107,7 +126,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           RELEASE_TAG="latest-apk"
-          RELEASE_NOTES="Automated Capacitor Android Debug APK for **AQUA ROOT INNOVATOR** (\`in.aquarootinnovator.app\`). Includes Blynk V0–V7 & Firebase RTDB live sync (1.5s poll), WiFiManager \`192.168.4.1/wifisave\` setup, pump & auto-moisture control, and kit ordering for \`ARI.Delivery.in@gmail.com\`."
+          RELEASE_NOTES="Automated Capacitor Android Debug APK for **AQUA ROOT INNOVATOR** (\`in.aquarootinnovator.app\`). Includes the new eco-tech logo, Blynk V0–V7 & Firebase RTDB live sync (1.5s poll), WiFiManager \`192.168.4.1/wifisave\` setup, pump & auto-moisture control, and kit ordering for \`ARI.Delivery.in@gmail.com\`."
 
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" app-debug.apk --clobber
