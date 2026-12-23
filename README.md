@@ -1,6 +1,6 @@
 # AQUA ROOT INNOVATOR — Smart Plant Drip Irrigation IoT
 
-A clean, modular IoT ecosystem for automated plant drip irrigation using **NodeMCU ESP8266**, **Blynk Cloud REST API (V0–V7)**, **Firebase Realtime Database**, and a mobile-first Progressive Web App.
+**Class 11 NEEEV Smart Drip Irrigation Kit** for **6–8 balcony or indoor plants**, built with **NodeMCU ESP8266**, **Blynk Cloud REST API (V0–V7)**, **Firebase Realtime Database**, **0.96" I2C OLED Robot Eyes**, and a mobile-first Web + Capacitor Android app.
 
 ---
 
@@ -8,29 +8,43 @@ A clean, modular IoT ecosystem for automated plant drip irrigation using **NodeM
 
 ```text
 .
-├── index.html                      # Mobile-first PWA shell & 4-tab layout
-├── styles.css                      # Eco-tech dark/light theme & glassmorphism UI
-├── app.js                          # 1.5s live polling, 8s heartbeat check, Blynk/RTDB sync & store
+├── index.html                      # Mobile-first PWA shell & 5-tab layout
+├── styles.css                      # Eco-tech dark/light theme, OLED eyes, FAQ & FAB demo UI
+├── app.js                          # 1.5s live polling, 8s heartbeat check, OLED state machine & store
+├── assets/                         # Brand logo, favicon, and apple-touch-icon
 ├── firmware/
-│   └── aqua_root_nodemcu.ino       # Complete ESP8266 sketch (WiFiManager + Blynk V0–V7)
+│   └── aqua_root_nodemcu.ino       # ESP8266 sketch (WiFiManager + Blynk V0–V7 + I2C OLED eyes)
 ├── .github/
 │   └── workflows/
-│       └── deploy.yml              # Auto-deploy static web app to GitHub Pages on push to main
+│       ├── deploy.yml              # Auto-deploy static web app to GitHub Pages on push to main
+│       └── build-android-apk.yml   # Automated Capacitor Android APK build
+├── android/                        # Capacitor Android manifest, network security & launcher icons
 ├── app/                            # Native Android (Kotlin + Jetpack Compose) companion app
 └── README.md
 ```
 
 ---
 
-## NodeMCU ESP8266 Hardware Wiring
+## App Sections (5 Tabs)
+
+1. **Monitor:** Live Monitoring (`LIVE` / `OFFLINE` / `SIMULATED`), Blynk V0–V7 + Firebase RTDB 1.5s polling, Soil Moisture & Water Level gauges, Temperature & Humidity, Manual Pump ON/OFF, Auto-Moisture toggle & thresholds, Low Water alert (`< 20%`), Activity Log, **Mini AI Robot OLED Eyes** preview (`Idle`, `Blink`, `Happy / Optimal`, `Thirsty / Alert`, `Pumping`), and a **floating leaf button** launching the interactive irrigation demo modal.
+2. **Connect:** Hotspot **`AquaRoot-Setup`** Wi-Fi provisioning (`http://192.168.4.1/wifisave` + direct link), Blynk Auth Token & Firebase RTDB URL config, and 1-click copyable ESP8266 Arduino sketch.
+3. **Hardware:** Exact 9-component kit list, safe NodeMCU pinout map, and Dual Power architecture (`Dual 18650` + `5V Wall Adapter`).
+4. **Order:** Kits & add-ons in ₹, cart, checkout, `#ARI-XXXX` Order ID, email dispatch to **`ARI.Delivery.in@gmail.com`**, and Unit Economics summary (`₹980` COGS / `₹1,499` MRP / `₹519` ~34.6% net margin).
+5. **Team & FAQ:** Founding Team (**Lakash — CEO**, **Depanshu — CBM**, **Aman — CML**, **Manav — CDP**, **Sahil Pathan — COO**), FAQ accordion, and official contact links.
+
+---
+
+## Safe NodeMCU ESP8266 Hardware Wiring
 
 | Component | NodeMCU Pin | Notes |
 | --- | --- | --- |
 | Capacitive Soil Moisture Sensor v1.2 | `A0` | Dry ~780, Wet ~320 (calibrate in sketch) |
-| 5V Relay Module (Water Pump) | `D1` (GPIO5) | Active HIGH triggers drip pump |
-| DHT22 Temperature & Humidity | `D4` (GPIO2) | Add 10kΩ pull-up resistor if bare sensor |
-| HC-SR04 Tank Sensor (`TRIG` / `ECHO`) | `D5` / `D6` | Measures reservoir level (25 cm empty → 3 cm full) |
-| Power Supply | `VIN` / `GND` | Dual 18650 Li-Ion pack or 5V USB adapter |
+| 0.96" I2C OLED Display | `D2` (`SDA`) / `D1` (`SCL`) | I2C address `0x3C` • Expressive robot eyes |
+| 5V Relay Module (Submersible Pump) | `D5` | Primary relay trigger |
+| Water Level / Float Sensor | `D6` | `INPUT_PULLUP` low-water safety cutoff (`< 20%`) |
+| DHT11 / DHT22 Sensor | `D7` | Ambient Temperature (°C) & Humidity (%) |
+| Dual Power Input | `VIN` / `GND` | Dual 18650 Rechargeable Battery + 5V Wall Adapter |
 
 ---
 
@@ -39,13 +53,13 @@ A clean, modular IoT ecosystem for automated plant drip irrigation using **NodeM
 | Pin | Direction | Description |
 | --- | --- | --- |
 | `V0` | Device → App | Soil Moisture (%) |
-| `V1` | Device → App | Water Tank Level (%) |
+| `V1` | Device → App | Water Level (%) |
 | `V2` | Device → App | Temperature (°C) |
 | `V3` | Device → App | Humidity (%) |
-| `V4` | App ↔ Device | Manual Pump Switch (`1` = ON, `0` = OFF) |
-| `V5` | App ↔ Device | Auto-Irrigation Mode (`1` = Enabled, `0` = Paused) |
+| `V4` | App ↔ Device | Pump Switch (`1` = ON, `0` = OFF) |
+| `V5` | App ↔ Device | Auto-Moisture Mode (`1` = Enabled, `0` = Paused) |
 | `V6` | App ↔ Device | Auto-Start Moisture Threshold (%) |
-| `V7` | Device → App | Heartbeat counter (checked every 1.5s; >8s stale = `DEVICE OFFLINE`) |
+| `V7` | Device → App | Heartbeat counter (checked every 1.5s; >8s stale = `OFFLINE`) |
 
 If using **Firebase Realtime Database** instead of Blynk, mirror `/sensors/moisture`, `/sensors/tank`, `/sensors/temp`, `/sensors/humidity`, `/sensors/heartbeat`, `/control/pump`, `/control/autoMode`, and `/control/threshold`.
 
@@ -54,11 +68,11 @@ If using **Firebase Realtime Database** instead of Blynk, mirror `/sensors/moist
 ## Flashing & Wi-Fi Provisioning (`192.168.4.1`)
 
 1. Open `firmware/aqua_root_nodemcu.ino` in **Arduino IDE** (`ESP8266 Board 3.x`).
-2. Install libraries from Library Manager: **`WiFiManager`** (by tzapu) and **`DHT sensor library`** (by Adafruit).
+2. Install libraries from Library Manager: **`WiFiManager`** (by tzapu), **`DHT sensor library`** (by Adafruit), **`Adafruit GFX Library`**, and **`Adafruit SSD1306`**.
 3. Flash the sketch to your NodeMCU ESP8266.
 4. On your phone, connect Wi-Fi to hotspot **`AquaRoot-Setup`**.
 5. Open the **Connect** tab in the app (or visit `http://192.168.4.1` in a browser), enter your 2.4 GHz Home Wi-Fi SSID/Password and Blynk Auth Token, and submit to `/wifisave`.
-6. Reconnect your phone to Home Wi-Fi, save your Blynk Auth Token (or Firebase RTDB URL) in Step 3, and confirm green **`LIVE CONNECTED`** status on the Dashboard.
+6. Reconnect your phone to Home Wi-Fi, save your Blynk Auth Token (or Firebase RTDB URL) in Step 3, and confirm green **`LIVE`** status on the **Monitor** tab.
 
 ---
 
@@ -67,21 +81,21 @@ If using **Firebase Realtime Database** instead of Blynk, mirror `/sensors/moist
 1. Push this repository to `main`:
    ```bash
    git add .
-   git commit -m "Add AQUA ROOT INNOVATOR web app, firmware, and CI deploy"
+   git commit -m "Upgrade AQUA ROOT INNOVATOR 5-tab app, firmware, and CI deploy"
    git push -u origin main
    ```
 2. On GitHub, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
-3. Every `git push` to `main` automatically runs `.github/workflows/deploy.yml`, builds the static files into `./dist` (verifying `index.html` exists), and deploys `index.html`, `styles.css`, `app.js`, and `firmware/aqua_root_nodemcu.ino`.
+3. Every `git push` to `main` automatically runs `.github/workflows/deploy.yml`, builds the static files into `./dist` (verifying `index.html` exists), and deploys `index.html`, `styles.css`, `app.js`, `assets/`, and `firmware/aqua_root_nodemcu.ino`.
 
 ### Fix Setup GitHub Pages Error (`HttpError: Not Found`)
 
-GitHub's default `GITHUB_TOKEN` cannot enable GitHub Pages automatically (even if `enablement: true` is added—it requires a custom admin PAT). The workflow now checks Pages status first and uses Node 24-compatible actions (`checkout@v5`, `configure-pages@v6`, `upload-pages-artifact@v4`, `deploy-pages@v5`).
+GitHub's default `GITHUB_TOKEN` cannot enable GitHub Pages automatically (even if `enablement: true` is added—it requires a custom admin PAT). The workflow checks Pages status first and uses Node 24-compatible actions (`checkout@v5`, `configure-pages@v6`, `upload-pages-artifact@v4`, `deploy-pages@v5`).
 
 To complete the one-time setup:
 
 1. Open your **GitHub Repo → Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
 2. Go to the **Actions** tab, select **Deploy AQUA ROOT INNOVATOR Web App**, and click **Run workflow** (`workflow_dispatch`) to re-run manually.
-3. **Private repo on the Free plan?** GitHub Free blocks GitHub Pages on private repositories. Either switch the repository to **Public** (**Settings → General → Danger Zone → Change visibility**), or deploy the static files (`index.html`, `styles.css`, `app.js`, `firmware/`) via **Netlify** (drag-and-drop or connect the GitHub repo with publish directory `.`).
+3. **Private repo on the Free plan?** GitHub Free blocks GitHub Pages on private repositories. Either switch the repository to **Public** (**Settings → General → Danger Zone → Change visibility**), or deploy the static files (`index.html`, `styles.css`, `app.js`, `assets/`, `firmware/`) via **Netlify** (drag-and-drop or connect the GitHub repo with publish directory `.`).
 
 ---
 
@@ -103,12 +117,22 @@ The workflow verifies v1 + v2 + v3 signatures (`apksigner`) and bumps `versionCo
 
 1. **Uninstall the previous version first:** GitHub Actions runners generate a fresh debug signing key unless you set the `ANDROID_KEYSTORE_BASE64` secret. If an older `AQUA ROOT INNOVATOR` APK is already on your phone, go to **Settings → Apps → AQUA ROOT INNOVATOR → Uninstall**, then install the new `app-debug.apk`.
 2. **Allow installation if warned:** If Google Play Protect / Samsung Auto Blocker prompts, tap **More details → Install anyway**.
-3. **Optional seamless updates (no uninstall needed):** Encode your local `debug.keystore` with `base64` and save it in **GitHub Repo → Settings → Secrets and variables → Actions** as `ANDROID_KEYSTORE_BASE64` (plus optional `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+3. **Optional seamless updates (no uninstall needed):** Encode your local `debug.keystore` with `base64` and save it in **GitHub Repo → Settings → Secrets and variables → Actions** as `ANDROID_KEYSTORE_BASE64` (plus optional `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEYSTORE_ALIAS`, `ANDROID_KEY_PASSWORD`).
 
 ---
 
-## Support & Hardware Orders
+## Founding Team
 
-- **Kit Orders:** `ARI.Delivery.in@gmail.com`
-- **Official Support:** `ARI.Official.in@gmail.com`
-- **Instagram:** `@ARI.Oficial.in`
+- **Lakash** — CEO (Chief Executive Officer)
+- **Depanshu** — CBM (Chief Business Manager)
+- **Aman** — CML (Chief Marketing Lead)
+- **Manav** — CDP (Chief Design & Product)
+- **Sahil Pathan** — COO (Chief Operating Officer)
+
+---
+
+## Support & Delivery Desk
+
+- **Official Email:** `ARI.Official.in@gmail.com`
+- **Delivery Email:** `ARI.Delivery.in@gmail.com`
+- **Instagram:** `@ari.official.in`
