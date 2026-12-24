@@ -10,6 +10,6 @@
     <string name="nodemcu_hotspot_ip">192.168.4.1</string>
     <string name="delivery_email">ARI.Delivery.in@gmail.com</string>
     <string name="official_email">ARI.Official.in@gmail.com</string>
-    <string name="instagram_handle">\@ari.official.in</string>
+    <string name="instagram_handle">\@ARI.Oficial.in</string>
     <string name="ai_powered_gemini">Gemini AI • Firebase AI Logic &amp; App Check Active</string>
 </resources>

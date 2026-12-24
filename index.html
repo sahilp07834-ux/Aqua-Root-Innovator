@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#044D39" />
-  <meta name="description" content="AQUA ROOT INNOVATOR — Class 11 NEEEV Smart Drip Irrigation Kit for 6–8 balcony/indoor plants with NodeMCU ESP8266, Blynk V0–V7, Firebase RTDB, and WiFiManager provisioning." />
-  <title>AQUA ROOT INNOVATOR — Live Monitoring</title>
+  <meta name="description" content="AQUA ROOT INNOVATOR — NodeMCU ESP8266 Smart Drip Irrigation PWA with Blynk V0–V7, Firebase RTDB, and WiFiManager provisioning." />
+  <title>AQUA ROOT INNOVATOR</title>
   <link rel="icon" type="image/png" href="./assets/favicon-32.png" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,10 +18,10 @@
     <!-- Top App Bar -->
     <header class="top-bar">
       <div class="brand-lockup">
-        <img class="brand-logo" src="./assets/logo.png" alt="AQUA ROOT INNOVATOR logo" width="40" height="40" />
+        <img class="brand-logo" src="./assets/logo.png" alt="AQUA ROOT INNOVATOR logo" width="38" height="38" />
         <div>
           <h1 class="brand-title">AQUA ROOT INNOVATOR</h1>
-          <p class="brand-subtitle" id="headerSubtitle">Live Monitoring • 6–8 Plants</p>
+          <p class="brand-subtitle" id="headerSubtitle">Dashboard • Smart Drip IoT</p>
         </div>
       </div>
       <div class="top-actions">
@@ -33,17 +33,17 @@
 
     <!-- Main Scrollable Viewport -->
     <main class="main-content">
-      <!-- ==================== TAB 1: MONITOR ==================== -->
-      <section id="view-monitor" class="tab-view active" aria-label="Live Monitoring">
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="view-dashboard" class="tab-view active" aria-label="Dashboard">
         <!-- Device Status & Profile Card -->
         <article class="glass-card highlight-border">
           <div class="row-between wrap-gap">
-            <div id="connectionBadge" class="status-pill sim" role="status">
+            <div id="connectionBadge" class="status-pill offline">
               <span class="pulse-dot"></span>
-              <span id="connectionBadgeText">SIMULATED</span>
+              <span id="connectionBadgeText">DEVICE OFFLINE • SIM</span>
             </div>
 
-            <button id="powerSourceBtn" class="chip-btn" type="button" aria-label="Toggle power source display">
+            <button id="powerSourceBtn" class="chip-btn" type="button" aria-label="Cycle power source">
               <span aria-hidden="true">⚡</span>
               <span id="powerSourceText">Dual 18650 • 86%</span>
             </button>
@@ -51,11 +51,11 @@
 
           <div class="row-between meta-row">
             <div>
-              <p class="meta-label">Live Monitoring Engine (1.5s Poll)</p>
-              <p id="syncStatusText" class="meta-status">Simulated Mode • Heartbeat V7 #0</p>
+              <p class="meta-label">Sync Engine</p>
+              <p id="syncStatusText" class="meta-status">Simulation Mode • Heartbeat V7 #0</p>
             </div>
             <label class="switch-row" for="simModeToggle">
-              <span class="meta-label">Simulate</span>
+              <span class="meta-label">Sim</span>
               <input id="simModeToggle" type="checkbox" class="toggle-input" checked />
               <span class="toggle-track" aria-hidden="true"></span>
             </label>
@@ -65,47 +65,19 @@
 
           <div id="simControlsWrapper">
             <button id="toggleSimSlidersBtn" class="text-link-btn" type="button">
-              Adjust Simulated Sensors (Moisture &amp; Water Level)
+              Test Sensors Without Hardware (Tap to Adjust)
             </button>
             <div id="simSlidersPanel" class="sim-panel hidden">
               <label class="slider-label" for="simMoistureSlider">
-                Soil Moisture (V0): <strong id="simMoistureLabel">42%</strong>
+                Test Soil Moisture: <strong id="simMoistureLabel">42%</strong>
               </label>
               <input id="simMoistureSlider" type="range" min="0" max="100" value="42" />
 
               <label class="slider-label" for="simTankSlider">
-                Water Level (V1): <strong id="simTankLabel">75%</strong> (&lt;20% triggers alert)
+                Test Water Tank: <strong id="simTankLabel">75%</strong> (&lt;20% triggers alert)
               </label>
               <input id="simTankSlider" type="range" min="0" max="100" value="75" />
             </div>
-          </div>
-        </article>
-
-        <!-- Mini AI Robot OLED Eyes Preview Card -->
-        <article class="glass-card oled-card" id="oledPreviewCard">
-          <div class="row-between">
-            <div>
-              <h2 class="card-title">Mini AI Robot OLED Eyes</h2>
-              <p class="meta-label">0.96" I2C Display Preview (SDA=D2, SCL=D1)</p>
-            </div>
-            <span id="oledStateBadge" class="mini-pill">Happy / Optimal</span>
-          </div>
-
-          <div class="oled-bezel" aria-label="OLED robot eyes preview">
-            <div id="oledEyesStage" class="oled-stage state-happy">
-              <div class="oled-eye left"></div>
-              <div class="oled-eye right"></div>
-            </div>
-            <p id="oledCaption" class="oled-caption mono">MOIST 42% • WATER 75% • OK</p>
-          </div>
-
-          <div class="oled-pills" role="group" aria-label="Preview OLED eye expressions">
-            <button type="button" class="oled-pill active" data-oled="auto">Auto</button>
-            <button type="button" class="oled-pill" data-oled="idle">Idle</button>
-            <button type="button" class="oled-pill" data-oled="blink">Blink</button>
-            <button type="button" class="oled-pill" data-oled="happy">Happy</button>
-            <button type="button" class="oled-pill" data-oled="alert">Thirsty</button>
-            <button type="button" class="oled-pill" data-oled="pumping">Pumping</button>
           </div>
         </article>
 
@@ -113,12 +85,12 @@
         <div id="lowWaterBanner" class="alert-banner hidden" role="alert">
           <span class="alert-icon" aria-hidden="true">⚠</span>
           <div>
-            <h2 class="alert-title">Low Water Level Alert (<span id="alertTankPct">15</span>%)</h2>
+            <h2 class="alert-title">Low Water Tank Alert (<span id="alertTankPct">15</span>%)</h2>
             <p class="alert-desc">Reservoir is below 20%. Refill soon to prevent dry-run pump lockout.</p>
           </div>
         </div>
 
-        <!-- Primary Gauges: Soil Moisture & Water Level -->
+        <!-- Primary Gauges: Soil Moisture & Water Tank -->
         <div class="grid-2">
           <article class="glass-card center-card">
             <h2 class="card-kicker">Soil Moisture (V0)</h2>
@@ -136,7 +108,7 @@
           </article>
 
           <article class="glass-card center-card">
-            <h2 class="card-kicker">Water Level (V1)</h2>
+            <h2 class="card-kicker">Water Tank (V1)</h2>
             <div class="tank-visual" aria-hidden="true">
               <div id="tankFillBar" class="tank-fill" style="height: 75%;"></div>
               <span id="tankValue" class="tank-pct mono">75%</span>
@@ -164,7 +136,7 @@
           </article>
         </div>
 
-        <!-- Water Pump Control & Auto-Moisture -->
+        <!-- Water Pump Control & Auto-Irrigation -->
         <article id="pumpControlCard" class="glass-card">
           <div class="row-between wrap-gap">
             <div class="pump-head">
@@ -190,7 +162,7 @@
 
           <div class="row-between">
             <div>
-              <h3 class="card-subtitle">Auto-Moisture Mode (V5)</h3>
+              <h3 class="card-subtitle">Auto-Irrigation Mode (V5)</h3>
               <p id="autoRuleText" class="meta-label">Auto-start below 30% and stop at 70%</p>
             </div>
             <label class="switch-row" for="autoModeToggle">
@@ -217,7 +189,7 @@
 
         <!-- Watering Activity Log -->
         <div class="section-head">
-          <h2 class="section-title">Activity Log</h2>
+          <h2 class="section-title">Watering Activity Log</h2>
           <button id="clearLogsBtn" class="text-link-btn" type="button">Clear</button>
         </div>
         <div id="activityLogList" class="stack-list"></div>
@@ -227,7 +199,7 @@
       <section id="view-connect" class="tab-view" aria-label="Connect">
         <article class="glass-card highlight-border">
           <div class="row-between">
-            <h2 class="card-title">NodeMCU Wi-Fi Provisioning</h2>
+            <h2 class="card-title">NodeMCU ESP8266 Setup</h2>
             <span id="wizardBadge" class="mini-pill">Step 1 / 3</span>
           </div>
 
@@ -237,57 +209,60 @@
             <button class="wizard-tab" data-step="3" type="button">3. Cloud</button>
           </div>
 
+          <!-- Step 1 -->
           <div id="wizardStep1" class="wizard-pane active">
-            <h3 class="card-subtitle">Join Hotspot "AquaRoot-Setup"</h3>
-            <p class="body-muted">Power on your AQUA ROOT INNOVATOR kit, then connect your phone Wi-Fi to the NodeMCU ESP8266 provisioning hotspot:</p>
+            <h3 class="card-subtitle">Connect to Hotspot "AquaRoot-Setup"</h3>
+            <p class="body-muted">Power on your AQUA ROOT INNOVATOR kit, then connect your phone's Wi-Fi to the NodeMCU Access Point:</p>
             <div class="code-callout mono">
               <div>Hotspot SSID: <strong>AquaRoot-Setup</strong></div>
-              <div>Provisioning URL: <strong>http://192.168.4.1/wifisave</strong></div>
+              <div>Portal URL: <strong>http://192.168.4.1/wifisave</strong></div>
             </div>
             <button id="goStep2Btn" class="btn-primary full-width" type="button">Next: Enter Home Wi-Fi</button>
           </div>
 
+          <!-- Step 2 -->
           <div id="wizardStep2" class="wizard-pane">
-            <h3 class="card-subtitle">Send Credentials to 192.168.4.1/wifisave</h3>
+            <h3 class="card-subtitle">Push Home Wi-Fi to 192.168.4.1/wifisave</h3>
             <label class="field-label" for="wifiSsidInput">Home 2.4 GHz Wi-Fi SSID</label>
             <input id="wifiSsidInput" class="text-input" type="text" placeholder="e.g. Home_WiFi_2.4G" />
 
             <label class="field-label" for="wifiPassInput">Wi-Fi Password</label>
             <input id="wifiPassInput" class="text-input" type="password" placeholder="Enter router password" />
 
-            <button id="sendWifiProvisionBtn" class="btn-primary full-width mt-12" type="button">
+            <button id="sendWifiProvisionBtn" class="btn-primary full-width" type="button">
               Send to 192.168.4.1/wifisave
             </button>
             <div class="grid-2 mt-8">
               <a class="btn-outline center-btn" href="http://192.168.4.1" target="_blank" rel="noopener noreferrer">
                 Open 192.168.4.1
               </a>
-              <button id="goStep3Btn" class="btn-secondary" type="button">Step 3: Cloud Token</button>
+              <button id="goStep3Btn" class="btn-secondary" type="button">Step 3: Token</button>
             </div>
             <div id="provisionStatusBox" class="info-box hidden"></div>
           </div>
 
+          <!-- Step 3 -->
           <div id="wizardStep3" class="wizard-pane">
-            <h3 class="card-subtitle">Connect Blynk Cloud or Firebase RTDB</h3>
-            <p class="body-muted">Reconnect your phone to Home Wi-Fi, then save your Blynk Auth Token (V0–V7) or Firebase Realtime Database URL below for 1.5s live polling.</p>
-            <button id="jumpCloudFormBtn" class="btn-primary full-width mt-12" type="button">Configure Cloud Sync Below</button>
+            <h3 class="card-subtitle">Blynk Auth Token or Firebase URL</h3>
+            <p class="body-muted">Reconnect to your home Wi-Fi, then save your Blynk Auth Token (V0–V7) or Firebase RTDB URL to start 1.5s live polling.</p>
+            <button id="jumpCloudFormBtn" class="btn-primary full-width" type="button">Configure Cloud Sync Below</button>
           </div>
         </article>
 
         <!-- Cloud Sync Config Card -->
         <article class="glass-card" id="cloudConfigCard">
-          <h2 class="card-title">Cloud Sync Configuration</h2>
-          <p id="connectCloudStatus" class="meta-label">Saved locally • Polls every 1.5 seconds</p>
+          <h2 class="card-title">Live Cloud Engine (Blynk + Firebase)</h2>
+          <p id="connectCloudStatus" class="meta-label">Saved in browser localStorage • Polls every 1.5 seconds</p>
 
           <div class="provider-row">
             <button class="provider-chip active" data-provider="blynk" type="button">Blynk Cloud (V0–V7)</button>
             <button class="provider-chip" data-provider="firebase" type="button">Firebase RTDB</button>
-            <button class="provider-chip" data-provider="simulation" type="button">Simulated</button>
+            <button class="provider-chip" data-provider="simulation" type="button">Simulation</button>
           </div>
 
           <label class="field-label" for="blynkTokenInput">Blynk Auth Token</label>
           <input id="blynkTokenInput" class="text-input mono" type="text" placeholder="Paste 32-character Blynk Auth Token" />
-          <p class="pin-legend mono">V0 Moisture • V1 Water Level • V2 Temperature • V3 Humidity • V4 Pump • V5 Auto • V6 Threshold • V7 Heartbeat</p>
+          <p class="pin-legend mono">V0 Moisture • V1 Tank • V2 Temp • V3 Hum • V4 Pump • V5 Auto • V6 Thresh • V7 Heartbeat</p>
 
           <label class="field-label" for="rtdbUrlInput">Firebase Realtime Database URL (Optional)</label>
           <input id="rtdbUrlInput" class="text-input mono" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" />
@@ -296,17 +271,17 @@
           <input id="rtdbSecretInput" class="text-input mono" type="text" placeholder="Optional auth token" />
 
           <div class="grid-2 mt-12">
-            <button id="resetCloudConfigBtn" class="btn-outline" type="button">Simulated Mode</button>
-            <button id="saveCloudConfigBtn" class="btn-primary" type="button">Save &amp; Connect</button>
+            <button id="resetCloudConfigBtn" class="btn-outline" type="button">Demo Mode</button>
+            <button id="saveCloudConfigBtn" class="btn-primary" type="button">Save &amp; Sync</button>
           </div>
         </article>
 
         <!-- NodeMCU Sketch Card -->
         <article class="glass-card">
-          <div class="row-between wrap-gap">
+          <div class="row-between">
             <div>
-              <h2 class="card-title">ESP8266 Arduino Sketch</h2>
-              <p class="meta-label">WiFiManager + Blynk V0–V7 + I2C OLED Eyes</p>
+              <h2 class="card-title">NodeMCU Arduino C++ Sketch</h2>
+              <p class="meta-label">firmware/aqua_root_nodemcu.ino • WiFiManager + Blynk V0–V7</p>
             </div>
             <button id="toggleCodeBtn" class="btn-outline small-btn" type="button">Preview</button>
           </div>
@@ -320,82 +295,10 @@
         </article>
       </section>
 
-      <!-- ==================== TAB 3: HARDWARE ==================== -->
-      <section id="view-hardware" class="tab-view" aria-label="Hardware">
-        <article class="glass-card highlight-border">
-          <h2 class="card-title">Class 11 NEEEV Hardware Kit</h2>
-          <p class="body-muted">Weatherproof smart drip irrigation controller engineered to automate <strong>6–8 balcony or indoor plants</strong> with zero water waste.</p>
-          <div class="tag-row mt-8">
-            <span class="mini-pill">IP65 PVC Enclosure</span>
-            <span class="mini-pill">Dual Power Backup</span>
-            <span class="mini-pill">0.96" I2C OLED</span>
-          </div>
-        </article>
-
-        <article class="glass-card">
-          <h2 class="card-title">Complete Component List</h2>
-          <div class="hw-list" id="hardwareList">
-            <div class="hw-item"><strong>1. NodeMCU ESP8266</strong><span>Wi-Fi microcontroller running WiFiManager, Blynk V0–V7 sync, and safety logic.</span></div>
-            <div class="hw-item"><strong>2. Capacitive Soil Moisture Sensor v1.2</strong><span>Corrosion-proof analog probe connected to <code>A0</code>.</span></div>
-            <div class="hw-item"><strong>3. Water Level / Float Sensor</strong><span>Low-reservoir protection sensor to prevent dry-run pump damage.</span></div>
-            <div class="hw-item"><strong>4. DHT11 / DHT22 Sensor</strong><span>Tracks ambient Temperature (°C) and relative Humidity (%).</span></div>
-            <div class="hw-item"><strong>5. 0.96" I2C OLED Display</strong><span>Shows live moisture %, water level %, and expressive AI robot eyes (<code>SDA=D2</code>, <code>SCL=D1</code>).</span></div>
-            <div class="hw-item"><strong>6. 5V Relay Module</strong><span>Isolated switching channel for the submersible drip pump (<code>D5</code>, optional aux <code>D6</code>).</span></div>
-            <div class="hw-item"><strong>7. Submersible Mini Water Pump</strong><span>Feeds 5-meter micro drip manifold for 6–8 potted plants.</span></div>
-            <div class="hw-item"><strong>8. IP65 Waterproof PVC Enclosure</strong><span>Sealed splash-resistant housing for balcony/outdoor durability.</span></div>
-            <div class="hw-item"><strong>9. Dual 18650 Battery + 5V Wall Adapter</strong><span>Automatic dual-power architecture keeping watering active during power cuts.</span></div>
-          </div>
-        </article>
-
-        <article class="glass-card">
-          <h2 class="card-title">Safe NodeMCU Pinout Map</h2>
-          <p class="meta-label">Zero boot-pin conflicts • I2C bus cleanly isolated on D1/D2</p>
-          <div class="table-wrap mt-8">
-            <table class="pin-table mono">
-              <thead>
-                <tr>
-                  <th>Module</th>
-                  <th>Pin</th>
-                  <th>Notes</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>Capacitive Soil v1.2</td><td>A0</td><td>Dry ~780, Wet ~320</td></tr>
-                <tr><td>0.96" I2C OLED</td><td>D2 / D1</td><td>SDA=D2, SCL=D1 (0x3C)</td></tr>
-                <tr><td>5V Relay (Pump)</td><td>D5</td><td>Primary relay trigger</td></tr>
-                <tr><td>Water Level / Float</td><td>D6</td><td>Safe low-water cutoff</td></tr>
-                <tr><td>DHT11 / DHT22</td><td>D7</td><td>Temperature &amp; Humidity</td></tr>
-                <tr><td>Dual Power Input</td><td>VIN / GND</td><td>Dual 18650 + 5V Adapter</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="pin-legend mt-8">Note: Keep I2C OLED on <code>D2 (SDA)</code> and <code>D1 (SCL)</code> so the relay and sensors never block the shared I2C bus.</p>
-        </article>
-
-        <article class="glass-card">
-          <h2 class="card-title">Dual Power Architecture</h2>
-          <div class="grid-2 mt-8">
-            <div class="mini-card">
-              <p class="mini-card-kicker">Primary Power</p>
-              <p class="mini-card-title">5V Wall Adapter</p>
-              <p class="meta-label">Continuous daily operation for NodeMCU, OLED, sensors, and pump.</p>
-            </div>
-            <div class="mini-card">
-              <p class="mini-card-kicker">Backup Power</p>
-              <p class="mini-card-title">Dual 18650 Pack</p>
-              <p class="meta-label">Rechargeable Li-Ion failover so scheduled irrigation runs uninterrupted.</p>
-            </div>
-          </div>
-        </article>
-      </section>
-
-      <!-- ==================== TAB 4: ORDER ==================== -->
-      <section id="view-order" class="tab-view" aria-label="Order">
+      <!-- ==================== TAB 3: STORE ==================== -->
+      <section id="view-store" class="tab-view" aria-label="Store">
         <div class="section-head">
-          <div>
-            <h2 class="section-title">Order Kits &amp; Add-Ons</h2>
-            <p class="meta-label">Delivery Desk: ARI.Delivery.in@gmail.com</p>
-          </div>
+          <h2 class="section-title">Hardware Kits &amp; Sensors</h2>
           <button id="openCartBtn" class="btn-primary small-btn" type="button">
             Cart (<span id="cartCountText">0</span>)
           </button>
@@ -403,189 +306,61 @@
 
         <div id="storeCatalogList" class="stack-list"></div>
 
-        <!-- Unit Economics Summary -->
-        <article class="glass-card">
-          <div class="row-between">
-            <h2 class="card-title">Unit Economics Summary</h2>
-            <span class="mini-pill">Class 11 NEEEV</span>
-          </div>
-          <p class="meta-label mt-8">Estimated per-unit breakdown for 1× AQUA ROOT INNOVATOR Pro Kit (6–8 plants):</p>
-          <div class="table-wrap mt-8">
-            <table class="pin-table">
-              <tbody>
-                <tr><td>Electronics (ESP8266, OLED, Soil, DHT, Float, Relay)</td><td class="mono right-align">₹540</td></tr>
-                <tr><td>Submersible Pump + 5m Drip Pipe &amp; Nozzles</td><td class="mono right-align">₹210</td></tr>
-                <tr><td>IP65 PVC Enclosure + Dual 18650 Holder/Hardware</td><td class="mono right-align">₹160</td></tr>
-                <tr><td>Packaging &amp; Local Delivery Buffer</td><td class="mono right-align">₹70</td></tr>
-                <tr><td><strong>Total Estimated Unit Cost (COGS)</strong></td><td class="mono right-align"><strong>₹980</strong></td></tr>
-                <tr><td><strong>Selling Price (MRP)</strong></td><td class="mono right-align"><strong>₹1,499</strong></td></tr>
-                <tr class="margin-row"><td><strong>Net Unit Margin</strong></td><td class="mono right-align optimal-text"><strong>₹519 (~34.6%)</strong></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </article>
-
-        <div class="section-head mt-8">
+        <div class="section-head mt-16">
           <h2 class="section-title">My Orders</h2>
         </div>
         <div id="ordersList" class="stack-list"></div>
       </section>
 
-      <!-- ==================== TAB 5: TEAM & FAQ ==================== -->
-      <section id="view-team" class="tab-view" aria-label="Team and FAQ">
+      <!-- ==================== TAB 4: SUPPORT ==================== -->
+      <section id="view-support" class="tab-view" aria-label="Support">
         <article class="glass-card highlight-border">
-          <div class="brand-lockup">
-            <img class="brand-logo-lg" src="./assets/logo.png" alt="AQUA ROOT INNOVATOR emblem" width="56" height="56" />
-            <div>
-              <h2 class="card-title">AQUA ROOT INNOVATOR</h2>
-              <p class="body-muted">Class 11 NEEEV Smart Drip Irrigation Kit for 6–8 balcony/indoor plants.</p>
-            </div>
-          </div>
-          <div class="contact-stack mt-12">
-            <a class="btn-primary center-btn" href="mailto:ARI.Official.in@gmail.com?subject=AQUA%20ROOT%20Official%20Inquiry">
-              Official: ARI.Official.in@gmail.com
-            </a>
-            <a class="btn-secondary center-btn" href="mailto:ARI.Delivery.in@gmail.com?subject=AQUA%20ROOT%20Delivery%20Inquiry">
-              Delivery: ARI.Delivery.in@gmail.com
-            </a>
-            <a class="btn-outline center-btn" href="https://instagram.com/ari.official.in" target="_blank" rel="noopener noreferrer">
-              Instagram: @ari.official.in
-            </a>
+          <h2 class="card-title">AQUA ROOT INNOVATOR</h2>
+          <p class="body-muted">Precision IoT drip irrigation powered by NodeMCU ESP8266, corrosion-proof capacitive sensing, and real-time Blynk/Firebase telemetry.</p>
+          <div class="grid-2 mt-12">
+            <a class="btn-primary center-btn" href="mailto:ARI.Official.in@gmail.com?subject=AQUA%20ROOT%20Support">Email Official</a>
+            <a class="btn-outline center-btn" href="https://instagram.com/ARI.Oficial.in" target="_blank" rel="noopener noreferrer">@ARI.Oficial.in</a>
           </div>
         </article>
 
-        <!-- Founding Team -->
-        <div class="section-head">
-          <h2 class="section-title">Founding Team</h2>
-          <span class="mini-pill">5 Co-Founders</span>
-        </div>
-        <div class="team-grid">
-          <article class="glass-card team-card">
-            <div class="avatar-badge">L</div>
-            <h3>Lakash</h3>
-            <p class="role-pill">CEO</p>
-            <p class="meta-label">Chief Executive Officer</p>
-          </article>
-          <article class="glass-card team-card">
-            <div class="avatar-badge">D</div>
-            <h3>Depanshu</h3>
-            <p class="role-pill">CBM</p>
-            <p class="meta-label">Chief Business Manager</p>
-          </article>
-          <article class="glass-card team-card">
-            <div class="avatar-badge">A</div>
-            <h3>Aman</h3>
-            <p class="role-pill">CML</p>
-            <p class="meta-label">Chief Marketing Lead</p>
-          </article>
-          <article class="glass-card team-card">
-            <div class="avatar-badge">M</div>
-            <h3>Manav</h3>
-            <p class="role-pill">CDP</p>
-            <p class="meta-label">Chief Design &amp; Product</p>
-          </article>
-          <article class="glass-card team-card team-card-wide">
-            <div class="avatar-badge">SP</div>
-            <div>
-              <h3>Sahil Pathan</h3>
-              <p class="role-pill">COO</p>
-              <p class="meta-label">Chief Operating Officer</p>
-            </div>
-          </article>
-        </div>
-
-        <!-- FAQ Accordion -->
-        <div class="section-head mt-8">
-          <h2 class="section-title">Frequently Asked Questions</h2>
-        </div>
-        <div class="stack-list">
-          <details class="glass-card faq-accordion" open>
-            <summary>How does LIVE / OFFLINE detection work?</summary>
-            <p class="body-muted">The app polls Blynk Cloud (V0–V7) or Firebase RTDB every 1.5 seconds. If the NodeMCU heartbeat counter (V7) stops updating for more than 8 seconds, the badge automatically switches from <strong>LIVE</strong> to <strong>OFFLINE</strong>.</p>
-          </details>
-          <details class="glass-card faq-accordion">
-            <summary>How do I finish Wi-Fi Provisioning?</summary>
-            <p class="body-muted">Open the <strong>Connect</strong> tab, join hotspot <strong>AquaRoot-Setup</strong>, enter your 2.4 GHz Wi-Fi name and password, and send to <code>http://192.168.4.1/wifisave</code> (or tap <strong>Open 192.168.4.1</strong> directly).</p>
-          </details>
-          <details class="glass-card faq-accordion">
-            <summary>What do the Mini AI Robot OLED Eyes mean?</summary>
-            <p class="body-muted">The 0.96" OLED eyes reflect live plant health: <strong>Happy</strong> when soil moisture is optimal, <strong>Thirsty / Alert</strong> when dry or water level is below 20%, <strong>Pumping</strong> while irrigating, plus periodic <strong>Idle</strong> &amp; <strong>Blink</strong> animations.</p>
-          </details>
-          <details class="glass-card faq-accordion">
-            <summary>How many plants can one kit water?</summary>
-            <p class="body-muted">The included 5-meter micro drip tubing and adjustable brass emitters are designed for <strong>6–8 balcony or indoor plants</strong>, powered by Dual 18650 batteries + 5V wall adapter backup.</p>
-          </details>
-          <details class="glass-card faq-accordion">
-            <summary>How do I place or track a kit order?</summary>
-            <p class="body-muted">Add kits in the <strong>Order</strong> tab, complete checkout to generate your <code>#ARI-XXXX</code> Order ID, and tap <strong>Confirm via Email</strong> to send directly to <strong>ARI.Delivery.in@gmail.com</strong>.</p>
-          </details>
-        </div>
+        <article class="glass-card">
+          <h2 class="card-title">Quick Troubleshooting</h2>
+          <div class="faq-item">
+            <h3>Device shows "DEVICE OFFLINE"</h3>
+            <p class="body-muted">Confirm NodeMCU is on 2.4 GHz Wi-Fi and pushing heartbeat pin V7 every 1.5s. If V7 does not increment for 8 seconds, status switches to DEVICE OFFLINE.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Cannot reach 192.168.4.1/wifisave</h3>
+            <p class="body-muted">Disable mobile data temporarily while connected to "AquaRoot-Setup", or tap Open 192.168.4.1 in your mobile browser.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Pump locked out</h3>
+            <p class="body-muted">Safety cutoff prevents dry-running when Water Tank (V1) drops below 15%. Refill reservoir to resume pumping.</p>
+          </div>
+        </article>
       </section>
     </main>
 
-    <!-- Floating Leaf Demo Button -->
-    <button id="leafDemoFab" class="fab-leaf" type="button" aria-label="Open interactive irrigation demo" title="Interactive Irrigation Demo">
-      <span aria-hidden="true">🌿</span>
-    </button>
-
-    <!-- 5-Tab Bottom Navigation Bar -->
+    <!-- Bottom Navigation Bar -->
     <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-btn active" data-tab="monitor" type="button">
+      <button class="nav-btn active" data-tab="dashboard" type="button">
         <span class="nav-icon" aria-hidden="true">📊</span>
-        <span>Monitor</span>
+        <span>Dashboard</span>
       </button>
       <button class="nav-btn" data-tab="connect" type="button">
         <span class="nav-icon" aria-hidden="true">📡</span>
         <span>Connect</span>
       </button>
-      <button class="nav-btn" data-tab="hardware" type="button">
-        <span class="nav-icon" aria-hidden="true">🧩</span>
-        <span>Hardware</span>
-      </button>
-      <button class="nav-btn" data-tab="order" type="button">
+      <button class="nav-btn" data-tab="store" type="button">
         <span class="nav-icon" aria-hidden="true">🛒</span>
-        <span>Order</span>
+        <span>Store</span>
         <span id="cartNavBadge" class="nav-badge hidden">0</span>
       </button>
-      <button class="nav-btn" data-tab="team" type="button">
-        <span class="nav-icon" aria-hidden="true">👥</span>
-        <span>Team &amp; FAQ</span>
+      <button class="nav-btn" data-tab="support" type="button">
+        <span class="nav-icon" aria-hidden="true">🛠</span>
+        <span>Support</span>
       </button>
     </nav>
-  </div>
-
-  <!-- Interactive Leaf Irrigation Demo Modal -->
-  <div id="demoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
-    <div class="modal-sheet">
-      <div class="row-between">
-        <h2 id="demoModalTitle" class="card-title">🌿 Interactive Irrigation Demo</h2>
-        <button id="closeDemoModalBtn" class="icon-btn" type="button" aria-label="Close demo modal">✕</button>
-      </div>
-      <p class="body-muted mt-8">Tap a scenario below to preview how <strong>AQUA ROOT INNOVATOR</strong> reacts across sensors, pump relay, alerts, and OLED Robot Eyes:</p>
-
-      <div class="stack-list mt-12">
-        <button type="button" class="demo-btn" data-scenario="dry">
-          <strong>🔥 Dry Soil Auto-Start</strong>
-          <span>Drops moisture to 22% → triggers Thirsty eyes &amp; starts pump</span>
-        </button>
-        <button type="button" class="demo-btn" data-scenario="pumping">
-          <strong>💧 Active Drip Pumping</strong>
-          <span>Turns pump ON (V4=1) → Pumping OLED eyes &amp; live timer</span>
-        </button>
-        <button type="button" class="demo-btn" data-scenario="optimal">
-          <strong>✅ Optimal Balanced Garden</strong>
-          <span>Moisture 54%, Water Level 82%, Temp 25.8°C → Happy eyes</span>
-        </button>
-        <button type="button" class="demo-btn" data-scenario="low_water">
-          <strong>⚠ Low Water Safety Cutoff</strong>
-          <span>Water Level 12% → stops pump &amp; shows red warning banner</span>
-        </button>
-        <button type="button" class="demo-btn" data-scenario="blink">
-          <strong>👀 OLED Blink &amp; Idle Check</strong>
-          <span>Switches robot eyes to live Idle + Blink cycle</span>
-        </button>
-      </div>
-    </div>
   </div>
 
   <!-- Cart & Checkout Modal -->

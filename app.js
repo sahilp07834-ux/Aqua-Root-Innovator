@@ -2,16 +2,15 @@
   "use strict";
 
   const STORAGE_KEYS = {
-    CONFIG: "aqua_root_config_v4",
-    ORDERS: "aqua_root_orders_v4",
-    LOGS: "aqua_root_logs_v4",
-    CART: "aqua_root_cart_v4",
-    THEME: "aqua_root_theme_v4"
+    CONFIG: "aqua_root_config_v3",
+    ORDERS: "aqua_root_orders_v3",
+    LOGS: "aqua_root_logs_v3",
+    CART: "aqua_root_cart_v3",
+    THEME: "aqua_root_theme_v3"
   };
 
   const POLL_INTERVAL_MS = 1500;
   const HEARTBEAT_TIMEOUT_MS = 8000;
-  const OLED_BLINK_INTERVAL_MS = 4800;
 
   const PLANT_PROFILES = [
     { id: "monstera", name: "Monstera & Tropical", min: 35, max: 70 },
@@ -24,14 +23,14 @@
     {
       id: "ari_pro_kit",
       name: "AQUA ROOT INNOVATOR Pro Kit",
-      subtitle: "NodeMCU ESP8266, Capacitive Soil Sensor v1.2, Water Level Sensor, DHT, 0.96\" OLED, Pump & IP65 Box (6–8 plants)",
+      subtitle: "NodeMCU + Capacitive Soil Sensor + Tank Sensor + OLED + IP65 Box",
       priceInr: 1499,
       badge: "Bestseller"
     },
     {
       id: "ari_soil_sensor",
       name: "Extra Capacitive Soil Moisture Sensor v1.2",
-      subtitle: "Corrosion-proof analog probe (A0) with waterproof lead",
+      subtitle: "Corrosion-proof analog probe with waterproof lead",
       priceInr: 199,
       badge: "Expansion"
     },
@@ -41,13 +40,6 @@
       subtitle: "UV-stabilized 4/7mm tubing with 8 adjustable brass emitters",
       priceInr: 249,
       badge: "Accessory"
-    },
-    {
-      id: "ari_battery_pack",
-      name: "Dual 18650 Rechargeable Battery Pack Module",
-      subtitle: "Backup power module with 5V wall-adapter dual-power failover",
-      priceInr: 349,
-      badge: "Power Backup"
     }
   ];
 
@@ -56,24 +48,15 @@
 #include <ESP8266HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <WiFiManager.h>
-#include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
 #include <DHT.h>
 
-// Safe NodeMCU ESP8266 Pinout:
-// Soil v1.2 = A0 | OLED I2C = SDA:D2, SCL:D1 (0x3C)
-// 5V Relay  = D5 | Water Level/Float = D6 | DHT11/DHT22 = D7
-// Blynk Virtual Pins: V0 Moisture, V1 Water Level, V2 Temperature, V3 Humidity,
-//                     V4 Pump, V5 Auto Mode, V6 Threshold, V7 Heartbeat
-// Hotspot Provisioning: "AquaRoot-Setup" @ http://192.168.4.1/wifisave
+// Pins: V0 Moisture, V1 Tank, V2 Temp, V3 Humidity, V4 Pump, V5 Auto, V6 Threshold, V7 Heartbeat
+// Captive Portal: AquaRoot-Setup @ http://192.168.4.1/wifisave
 `;
 
   const state = {
-    activeTab: "monitor",
+    activeTab: "dashboard",
     wizardStep: 1,
-    oledOverride: "auto", // "auto" | "idle" | "blink" | "happy" | "alert" | "pumping"
-    isBlinkPulse: false,
     config: loadJson(STORAGE_KEYS.CONFIG, {
       provider: "simulation", // "blynk" | "firebase" | "simulation"
       wifiSsid: "",
@@ -106,15 +89,12 @@
     logs: loadJson(STORAGE_KEYS.LOGS, [
       {
         title: "System Ready",
-        detail: "Simulated Mode active • Add Blynk Token or Firebase URL in Connect",
+        detail: "Demo Simulation active • Add Blynk Token or RTDB URL in Connect",
         timeMs: Date.now()
       }
     ]),
     sketchText: ""
   };
-
-  let blinkTimeoutId = null;
-  let scenarioTimerId = null;
 
   // ---------- Helpers ----------
   function loadJson(key, fallback) {
@@ -150,7 +130,6 @@
   let toastTimer = null;
   function showToast(msg) {
     const el = $("toast");
-    if (!el) return;
     el.textContent = msg;
     el.classList.remove("hidden");
     clearTimeout(toastTimer);
@@ -179,69 +158,10 @@
   // ---------- Theme ----------
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    const icon = $("themeIcon");
-    if (icon) icon.textContent = theme === "dark" ? "☀" : "🌙";
+    $("themeIcon").textContent = theme === "dark" ? "☀" : "🌙";
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#044D39" : "#f0fdf8");
+    if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#05130f" : "#f0fdf8");
     saveJson(STORAGE_KEYS.THEME, theme);
-  }
-
-  // ---------- Mini AI Robot OLED Eyes State Machine ----------
-  function computeAutoOledState() {
-    const t = state.telemetry;
-    if (t.isPumpOn) return "pumping";
-    if (t.tankLevel < 20 || t.moisture < t.minThreshold) return "alert";
-    if (t.moisture >= t.minThreshold && t.moisture <= t.maxThreshold) return "happy";
-    return "idle";
-  }
-
-  function renderOledEyes() {
-    const stage = $("oledEyesStage");
-    const badge = $("oledStateBadge");
-    const caption = $("oledCaption");
-    if (!stage || !badge || !caption) return;
-
-    const t = state.telemetry;
-    const baseState = state.oledOverride === "auto" ? computeAutoOledState() : state.oledOverride;
-    const shouldBlink =
-      state.isBlinkPulse && (baseState === "idle" || baseState === "happy") && state.oledOverride !== "alert";
-    const visualState = shouldBlink ? "blink" : baseState;
-
-    stage.className = `oled-stage state-${visualState}`;
-
-    const labels = {
-      idle: "Idle",
-      blink: "Blink",
-      happy: "Happy / Optimal",
-      alert: "Thirsty / Alert",
-      pumping: "Pumping"
-    };
-    const captions = {
-      idle: "STANDBY",
-      blink: "BLINK",
-      happy: "OK",
-      alert: t.tankLevel < 20 ? "LOW WATER" : "THIRSTY",
-      pumping: "WATERING"
-    };
-
-    badge.textContent = labels[baseState] || "Happy / Optimal";
-    caption.textContent = `MOIST ${t.moisture}% • WATER ${t.tankLevel}% • ${captions[visualState] || "OK"}`;
-
-    document.querySelectorAll(".oled-pill").forEach((pill) => {
-      pill.classList.toggle("active", pill.dataset.oled === state.oledOverride);
-    });
-  }
-
-  function triggerOledBlinkPulse() {
-    const baseState = state.oledOverride === "auto" ? computeAutoOledState() : state.oledOverride;
-    if (baseState !== "idle" && baseState !== "happy") return;
-    state.isBlinkPulse = true;
-    renderOledEyes();
-    clearTimeout(blinkTimeoutId);
-    blinkTimeoutId = setTimeout(() => {
-      state.isBlinkPulse = false;
-      renderOledEyes();
-    }, 180);
   }
 
   // ---------- Live Telemetry Engine (1.5s Poll + 8s Heartbeat Check) ----------
@@ -276,7 +196,7 @@
       if (t.tankLevel <= 8) {
         t.isPumpOn = false;
         t.pumpStartTimeMs = null;
-        addLog("Pump Safety Cutoff", "Water Level fell below 10% during simulation");
+        addLog("Pump Safety Cutoff", "Tank fell below 10% during simulation");
       } else {
         t.moisture = Math.min(96, t.moisture + 3);
         t.tankLevel = Math.max(0, t.tankLevel - 1);
@@ -292,7 +212,7 @@
       if (!t.isPumpOn && t.moisture < t.minThreshold && t.tankLevel >= 15) {
         t.isPumpOn = true;
         t.pumpStartTimeMs = Date.now();
-        addLog("Auto-Irrigation Started", `Soil Moisture ${t.moisture}% dropped below ${t.minThreshold}%`);
+        addLog("Auto-Irrigation Started", `Moisture ${t.moisture}% dropped below ${t.minThreshold}%`);
       } else if (t.isPumpOn && t.moisture >= t.maxThreshold) {
         const ran = formatTimer(t.pumpStartTimeMs);
         t.isPumpOn = false;
@@ -301,7 +221,7 @@
       }
     }
 
-    $("syncStatusText").textContent = `Simulated Mode • Heartbeat V7 #${t.heartbeatCounter}`;
+    $("syncStatusText").textContent = "Demo Sensor Simulation • No Hardware Required";
     renderDashboard();
   }
 
@@ -341,7 +261,7 @@
         hwConnected
       }, "Blynk Cloud (V0–V7)");
     } catch (err) {
-      handlePollError("Blynk Cloud", err);
+      handlePollError("Blynk", err);
     }
   }
 
@@ -419,7 +339,7 @@
       state.lastHeartbeatChangeAtMs > 0 && now - state.lastHeartbeatChangeAtMs <= HEARTBEAT_TIMEOUT_MS;
     if (!withinGrace) {
       state.telemetry.connectionState = "DEVICE_OFFLINE";
-      $("syncStatusText").textContent = `${label} Offline (${err.message || "Network error"})`;
+      $("syncStatusText").textContent = `${label} DEVICE OFFLINE (${err.message || "Network error"})`;
     } else {
       $("syncStatusText").textContent = `${label} retrying...`;
     }
@@ -474,7 +394,7 @@
 
     const nextPump = !t.isPumpOn;
     if (nextPump && t.tankLevel < 10) {
-      showToast(`Water Level critically low (${t.tankLevel}%). Refill reservoir first.`);
+      showToast(`Tank critically low (${t.tankLevel}%). Refill water first.`);
       return;
     }
 
@@ -565,86 +485,11 @@
         body: params.toString()
       });
       statusBox.className = "info-box ok";
-      statusBox.textContent = `Provisioning sent to http://192.168.4.1/wifisave for "${ssid}". Switch back to Home Wi-Fi and open Step 3.`;
-      addLog("ESP8266 Provisioning", `Sent Wi-Fi "${ssid}" to AquaRoot-Setup`);
+      statusBox.textContent = `Credentials dispatched to http://192.168.4.1/wifisave for "${ssid}". Switch back to Home Wi-Fi and enter Step 3.`;
+      addLog("ESP8266 Provisioned", `Sent Wi-Fi "${ssid}" to AquaRoot-Setup`);
     } catch {
       statusBox.className = "info-box";
       statusBox.textContent = "Browser blocked local HTTP from HTTPS, or phone is not on 'AquaRoot-Setup'. Tap 'Open 192.168.4.1' directly.";
-    }
-  }
-
-  // ---------- Interactive Leaf Demo Scenarios ----------
-  function ensureSimulationForDemo() {
-    if (!shouldUseSimulation()) {
-      state.config.isSimulationMode = true;
-      state.config.provider = "simulation";
-      saveJson(STORAGE_KEYS.CONFIG, state.config);
-      renderConnectInputs();
-    }
-  }
-
-  function runDemoScenario(scenario) {
-    const t = state.telemetry;
-    clearTimeout(scenarioTimerId);
-    ensureSimulationForDemo();
-
-    switch (scenario) {
-      case "dry":
-        t.moisture = 22;
-        t.tankLevel = Math.max(t.tankLevel, 55);
-        t.autoMode = true;
-        t.isPumpOn = true;
-        t.pumpStartTimeMs = Date.now();
-        state.oledOverride = "auto";
-        addLog("Demo: Dry Soil Auto-Start", "Moisture dropped to 22% • Pump started (V4=1)");
-        showToast("Dry soil simulated — pump started & Thirsty/Pumping eyes active");
-        break;
-      case "pumping":
-        t.tankLevel = Math.max(t.tankLevel, 60);
-        t.isPumpOn = true;
-        t.pumpStartTimeMs = Date.now();
-        state.oledOverride = "auto";
-        addLog("Demo: Active Drip Pumping", "Relay active (V4=1) • OLED Pumping eyes");
-        showToast("Active drip pumping simulation running");
-        break;
-      case "optimal":
-        t.moisture = 54;
-        t.tankLevel = 82;
-        t.temperatureC = 25.8;
-        t.humidity = 58;
-        t.isPumpOn = false;
-        t.pumpStartTimeMs = null;
-        state.oledOverride = "auto";
-        addLog("Demo: Optimal Garden", "Moisture 54% • Water Level 82% • Temp 25.8°C");
-        showToast("Optimal balanced garden restored — Happy eyes active");
-        break;
-      case "low_water":
-        t.tankLevel = 12;
-        t.isPumpOn = false;
-        t.pumpStartTimeMs = null;
-        state.oledOverride = "auto";
-        addLog("Demo: Low Water Cutoff", "Water Level 12% (<20%) • Pump stopped for safety");
-        showToast("Low Water Level alert triggered (12%)");
-        break;
-      case "blink":
-        state.oledOverride = "blink";
-        addLog("Demo: OLED Blink Check", "Previewing Blink → Idle eye animation cycle");
-        showToast("Previewing OLED Blink & Idle cycle");
-        scenarioTimerId = setTimeout(() => {
-          state.oledOverride = "idle";
-          renderOledEyes();
-        }, 700);
-        break;
-      default:
-        return;
-    }
-
-    $("demoModal").classList.add("hidden");
-    switchTab("monitor");
-    renderDashboard();
-    const oledCard = $("oledPreviewCard");
-    if (oledCard && scenario === "blink") {
-      oledCard.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
 
@@ -657,17 +502,17 @@
     badge.classList.remove("live", "offline", "sim");
     if (t.connectionState === "LIVE_CONNECTED") {
       badge.classList.add("live");
-      badgeText.textContent = "LIVE";
+      badgeText.textContent = t.heartbeatCounter > 0 ? `LIVE CONNECTED • #${t.heartbeatCounter}` : "LIVE CONNECTED";
     } else if (t.connectionState === "DEVICE_OFFLINE") {
       badge.classList.add("offline");
-      badgeText.textContent = "OFFLINE";
+      badgeText.textContent = "DEVICE OFFLINE";
     } else {
       badge.classList.add("sim");
-      badgeText.textContent = "SIMULATED";
+      badgeText.textContent = "DEVICE OFFLINE • SIM";
     }
 
     $("powerSourceText").textContent =
-      state.config.powerSource === "DUAL_18650" ? `Dual 18650 • ${t.batteryPercent}%` : "5V Wall Adapter";
+      state.config.powerSource === "DUAL_18650" ? `Dual 18650 • ${t.batteryPercent}%` : "5V USB Adapter";
 
     $("simModeToggle").checked = shouldUseSimulation();
     $("simControlsWrapper").classList.toggle("hidden", !shouldUseSimulation());
@@ -698,7 +543,7 @@
     }
     $("moistureTargetText").textContent = `Target: ${t.minThreshold}%–${t.maxThreshold}%`;
 
-    // Water Level & Climate
+    // Tank & Climate
     $("tankFillBar").style.height = `${Math.max(0, Math.min(100, t.tankLevel))}%`;
     $("tankValue").textContent = `${t.tankLevel}%`;
     $("tankStatusText").textContent = t.tankLevel < 20 ? "Refill Required" : "Reservoir Healthy";
@@ -731,8 +576,6 @@
     $("simMoistureLabel").textContent = `${t.moisture}%`;
     $("simTankSlider").value = String(t.tankLevel);
     $("simTankLabel").textContent = `${t.tankLevel}%`;
-
-    renderOledEyes();
   }
 
   function renderPlantProfiles() {
@@ -787,7 +630,7 @@
       chip.classList.toggle("active", chip.dataset.provider === state.config.provider);
     });
     $("connectCloudStatus").textContent = shouldUseSimulation()
-      ? "Simulated Mode Active • Enter Blynk Token or RTDB URL to go live"
+      ? "Simulation Active • Enter Blynk Token or RTDB URL to go live"
       : `Live 1.5s Polling Active (${useBlynkPrimary() ? "Blynk V0–V7" : "Firebase RTDB"})`;
   }
 
@@ -837,7 +680,7 @@
     const wrapper = $("checkoutFormWrapper");
 
     if (!items.length) {
-      container.innerHTML = `<p class="body-muted">Your cart is empty. Add kits or add-ons from the Order tab.</p>`;
+      container.innerHTML = `<p class="body-muted">Your cart is empty. Add kits from the Store catalog.</p>`;
       wrapper.classList.add("hidden");
       return;
     }
@@ -851,12 +694,12 @@
         <div class="log-item">
           <div>
             <p class="log-title">${escapeHtml(product.name)}</p>
-            <p class="log-detail mono">₹${product.priceInr.toLocaleString("en-IN")} each</p>
+            <p class="log-detail mono">₹${product.priceInr} each</p>
           </div>
           <div class="qty-row">
-            <button class="qty-btn" type="button" data-qty-delta="-1" data-prod="${product.id}" aria-label="Decrease quantity">−</button>
+            <button class="qty-btn" type="button" data-qty-delta="-1" data-prod="${product.id}">−</button>
             <span class="mono">${qty}</span>
-            <button class="qty-btn" type="button" data-qty-delta="1" data-prod="${product.id}" aria-label="Increase quantity">+</button>
+            <button class="qty-btn" type="button" data-qty-delta="1" data-prod="${product.id}">+</button>
           </div>
         </div>`;
       })
@@ -900,7 +743,6 @@
 
   // ---------- Event Wiring ----------
   function switchTab(tab) {
-    if (!$("view-" + tab)) tab = "monitor";
     state.activeTab = tab;
     document.querySelectorAll(".tab-view").forEach((el) => {
       el.classList.toggle("active", el.id === `view-${tab}`);
@@ -909,14 +751,12 @@
       btn.classList.toggle("active", btn.dataset.tab === tab);
     });
     const labels = {
-      monitor: "Live Monitoring • 6–8 Plants",
-      connect: "Connect • Provisioning & Sketch",
-      hardware: "Hardware • Kit, Pinout & Power",
-      order: "Order • Store & Unit Economics",
-      team: "Team & FAQ • Official Support"
+      dashboard: "Dashboard • Smart Drip IoT",
+      connect: "Connect • ESP8266 & Cloud",
+      store: "Store • Kits & Accessories",
+      support: "Support • ARI Official"
     };
     $("headerSubtitle").textContent = labels[tab] || "AQUA ROOT INNOVATOR";
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function setWizardStep(step) {
@@ -943,13 +783,6 @@
     }
     state.sketchText = FALLBACK_SKETCH;
     $("arduinoCodePreview").textContent = state.sketchText;
-  }
-
-  function closeAllModals() {
-    ["demoModal", "cartModal", "orderConfirmModal"].forEach((id) => {
-      const el = $(id);
-      if (el) el.classList.add("hidden");
-    });
   }
 
   function init() {
@@ -1007,16 +840,6 @@
       renderDashboard();
     });
 
-    // Mini AI Robot OLED Eyes manual preview pills
-    document.querySelectorAll(".oled-pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        clearTimeout(scenarioTimerId);
-        state.oledOverride = pill.dataset.oled || "auto";
-        state.isBlinkPulse = false;
-        renderOledEyes();
-      });
-    });
-
     $("pumpToggleBtn").addEventListener("click", togglePump);
 
     $("autoModeToggle").addEventListener("change", (e) => {
@@ -1024,7 +847,7 @@
       renderDashboard();
       pushAutoModeAndThresholds();
       addLog(
-        e.target.checked ? "Auto-Moisture Armed" : "Auto-Moisture Paused",
+        e.target.checked ? "Auto-Irrigation Armed" : "Auto-Irrigation Paused",
         `Start < ${state.telemetry.minThreshold}%, Stop >= ${state.telemetry.maxThreshold}%`
       );
     });
@@ -1052,7 +875,7 @@
       renderLogs();
     });
 
-    // Connect & Provisioning handlers
+    // Connect & Wizard handlers
     document.querySelectorAll(".wizard-tab").forEach((b) => {
       b.addEventListener("click", () => setWizardStep(Number(b.dataset.step)));
     });
@@ -1095,7 +918,7 @@
       saveJson(STORAGE_KEYS.CONFIG, state.config);
       renderConnectInputs();
       pollTelemetry();
-      showToast(state.config.isSimulationMode ? "Simulated Mode active" : "Cloud config saved • 1.5s live sync started");
+      showToast(state.config.isSimulationMode ? "Simulation Mode active" : "Cloud config saved • 1.5s live sync started");
     });
 
     $("resetCloudConfigBtn").addEventListener("click", () => {
@@ -1109,7 +932,7 @@
       saveJson(STORAGE_KEYS.CONFIG, state.config);
       renderConnectInputs();
       pollTelemetry();
-      showToast("Switched to Simulated Mode");
+      showToast("Switched to Demo Simulation Mode");
     });
 
     $("toggleCodeBtn").addEventListener("click", () => {
@@ -1122,19 +945,10 @@
       const text = state.sketchText || $("arduinoCodePreview").textContent || FALLBACK_SKETCH;
       try {
         await navigator.clipboard.writeText(text);
-        showToast("ESP8266 WiFiManager + Blynk V0–V7 + OLED sketch copied!");
+        showToast("NodeMCU WiFiManager + Blynk V0–V7 sketch copied!");
       } catch {
         showToast("Copy blocked — use Download .ino or Preview box");
       }
-    });
-
-    // Floating Leaf Demo Modal handlers
-    $("leafDemoFab").addEventListener("click", () => {
-      $("demoModal").classList.remove("hidden");
-    });
-    $("closeDemoModalBtn").addEventListener("click", () => $("demoModal").classList.add("hidden"));
-    document.querySelectorAll(".demo-btn[data-scenario]").forEach((btn) => {
-      btn.addEventListener("click", () => runDemoScenario(btn.dataset.scenario));
     });
 
     // Cart & Order Checkout
@@ -1144,19 +958,6 @@
     });
     $("closeCartModalBtn").addEventListener("click", () => $("cartModal").classList.add("hidden"));
     $("closeOrderModalBtn").addEventListener("click", () => $("orderConfirmModal").classList.add("hidden"));
-
-    // Backdrop & Escape dismissal for all modals
-    ["demoModal", "cartModal", "orderConfirmModal"].forEach((id) => {
-      const modal = $(id);
-      if (modal) {
-        modal.addEventListener("click", (e) => {
-          if (e.target === modal) modal.classList.add("hidden");
-        });
-      }
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeAllModals();
-    });
 
     $("checkoutForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1202,14 +1003,12 @@
       $("orderConfirmModal").classList.remove("hidden");
     });
 
-    // Pump runtime clock, OLED natural blink cycle & 1.5s Live Polling Engine
+    // Pump runtime clock & 1.5s Live Polling Engine
     setInterval(() => {
       if (state.telemetry.isPumpOn && !state.telemetry.isPumpSyncing) {
         $("pumpSubtitle").textContent = `ACTIVE • Running ${formatTimer(state.telemetry.pumpStartTimeMs)} (V4=1)`;
       }
     }, 1000);
-
-    setInterval(triggerOledBlinkPulse, OLED_BLINK_INTERVAL_MS);
 
     pollTelemetry();
     setInterval(pollTelemetry, POLL_INTERVAL_MS);

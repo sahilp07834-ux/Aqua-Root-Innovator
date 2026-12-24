@@ -271,10 +271,10 @@ fun SupportScreen(
                         onClick = {
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
-                                Uri.parse("https://www.instagram.com/ari.official.in")
+                                Uri.parse("https://www.instagram.com/ARI.Oficial.in")
                             )
                             runCatching { context.startActivity(intent) }
-                                .onFailure { onShowSnackbar("Instagram: @ari.official.in") }
+                                .onFailure { onShowSnackbar("Instagram: @ARI.Oficial.in") }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -283,7 +283,7 @@ fun SupportScreen(
                     ) {
                         Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Instagram @ari.official.in")
+                        Text("Instagram @ARI.Oficial.in")
                     }
                 }
             }
