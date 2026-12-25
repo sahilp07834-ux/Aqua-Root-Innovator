@@ -85,25 +85,24 @@ To complete the one-time setup:
 
 ---
 
-## Automated Android APK Build (Capacitor + GitHub Actions)
+## Automated Native Android APK Build (GitHub Actions)
 
-Every `push` to `main` (or a manual run via **Actions → Build Android APK (Capacitor) → Run workflow**) builds an installable Android APK (`in.aquarootinnovator.app`) using Capacitor 6, Java 17, Android SDK 34, and Gradle (`assembleDebug`):
+Every `push` to `main` (or a manual run via **Actions → Build Native Android APK → Run workflow**) builds the **exact same Native Android Jetpack Compose APK** (`com.aistudio.aquaroot.mrxkqp`) shown in AI Studio Preview — including the Material 3 UI, **AquaBot Gemini AI** (Firebase AI Logic), **real Store product photos**, Blynk V0–V7 + Firebase RTDB sync, and WiFiManager `192.168.4.1/wifisave` setup:
 
 1. **Download from GitHub Releases (easiest):**
    Open your repository's **Releases** page → **`latest-apk`** → download **`app-debug.apk`**.
 2. **Download from GitHub Actions Artifacts:**
-   Open **Actions** → select the latest **Build Android APK (Capacitor)** run → scroll to **Artifacts** → download **`aqua-root-innovator-debug-apk`** and unzip `app-debug.apk`.
-3. **Install on Android:** Open `app-debug.apk` on your phone (enable *Install unknown apps* if prompted).
+   Open **Actions** → select the latest **Build Native Android APK** run → scroll to **Artifacts** → download **`aqua-root-innovator-debug-apk`** and unzip `app-debug.apk`.
+3. **Install on Android:** Open `app-debug.apk` on your phone (enable *Install unknown apps* if prompted). If you previously installed the old Capacitor APK (`in.aquarootinnovator.app`), uninstall it first.
 
-`android/app/src/main/AndroidManifest.xml` includes `INTERNET` and `ACCESS_NETWORK_STATE`, and `android/app/src/main/res/xml/network_security_config.xml` permits local HTTP access strictly for `192.168.4.1` and `localhost` so **Blynk Cloud**, **Firebase RTDB**, and **NodeMCU WiFiManager (`192.168.4.1/wifisave`)** all work inside the APK.
+`app/src/main/AndroidManifest.xml` includes `INTERNET` and `ACCESS_NETWORK_STATE`, and `app/src/main/res/xml/network_security_config.xml` permits local HTTP access strictly for `192.168.4.1` so **Blynk Cloud**, **Firebase RTDB**, **Gemini AI**, and **NodeMCU WiFiManager (`192.168.4.1/wifisave`)** all work inside the APK.
 
 ### Fix: Android Shows `"App not installed."`
 
-The workflow verifies v1 + v2 + v3 signatures (`apksigner`) and bumps `versionCode` on every run. If Package Installer still shows **`App not installed.`**:
+The workflow restores the repository's `debug.keystore.base64` (or `ANDROID_KEYSTORE_BASE64` secret) so builds keep the same signing key as AI Studio Preview. If Package Installer still shows **`App not installed.`**:
 
-1. **Uninstall the previous version first:** GitHub Actions runners generate a fresh debug signing key unless you set the `ANDROID_KEYSTORE_BASE64` secret. If an older `AQUA ROOT INNOVATOR` APK is already on your phone, go to **Settings → Apps → AQUA ROOT INNOVATOR → Uninstall**, then install the new `app-debug.apk`.
+1. **Uninstall any older mismatched version first:** Go to **Settings → Apps → Aqua Root → Uninstall**, then install the new `app-debug.apk`.
 2. **Allow installation if warned:** If Google Play Protect / Samsung Auto Blocker prompts, tap **More details → Install anyway**.
-3. **Optional seamless updates (no uninstall needed):** Encode your local `debug.keystore` with `base64` and save it in **GitHub Repo → Settings → Secrets and variables → Actions** as `ANDROID_KEYSTORE_BASE64` (plus optional `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
 
 ---
 
@@ -111,4 +110,4 @@ The workflow verifies v1 + v2 + v3 signatures (`apksigner`) and bumps `versionCo
 
 - **Kit Orders:** `ARI.Delivery.in@gmail.com`
 - **Official Support:** `ARI.Official.in@gmail.com`
-- **Instagram:** `@ARI.Oficial.in`
+- **Instagram:** `@ari.official.in`

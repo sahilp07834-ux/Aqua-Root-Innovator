@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#044D39" />
-  <meta name="description" content="AQUA ROOT INNOVATOR — NodeMCU ESP8266 Smart Drip Irrigation PWA with Blynk V0–V7, Firebase RTDB, and WiFiManager provisioning." />
+  <meta name="description" content="AQUA ROOT INNOVATOR — NodeMCU ESP8266 Smart Drip Irrigation with Blynk V0–V7, Firebase RTDB, WiFiManager provisioning, and hardware kit store." />
   <title>AQUA ROOT INNOVATOR</title>
   <link rel="icon" type="image/png" href="./assets/favicon-32.png" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
@@ -18,15 +18,17 @@
     <!-- Top App Bar -->
     <header class="top-bar">
       <div class="brand-lockup">
-        <img class="brand-logo" src="./assets/logo.png" alt="AQUA ROOT INNOVATOR logo" width="38" height="38" />
-        <div>
+        <img class="brand-logo" src="./assets/logo.png" alt="AQUA ROOT INNOVATOR logo" width="40" height="40" />
+        <div class="brand-text">
           <h1 class="brand-title">AQUA ROOT INNOVATOR</h1>
           <p class="brand-subtitle" id="headerSubtitle">Dashboard • Smart Drip IoT</p>
         </div>
       </div>
       <div class="top-actions">
         <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Toggle dark or light theme" title="Toggle Theme">
-          <span id="themeIcon" aria-hidden="true">☀</span>
+          <span id="themeIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 17a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1zM4.22 5.64a1 1 0 0 1 1.42-1.42l1.41 1.42a1 1 0 1 1-1.41 1.41L4.22 5.64zm12.73 12.72a1 1 0 0 1 1.41-1.41l1.42 1.41a1 1 0 0 1-1.42 1.42l-1.41-1.42zM2 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1zm17 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1zM5.64 19.78a1 1 0 0 1-1.42-1.42l1.42-1.41a1 1 0 0 1 1.41 1.41l-1.41 1.42zM18.36 7.05a1 1 0 0 1-1.41-1.41l1.41-1.42a1 1 0 1 1 1.42 1.42l-1.42 1.41z"/></svg>
+          </span>
         </button>
       </div>
     </header>
@@ -37,25 +39,26 @@
       <section id="view-dashboard" class="tab-view active" aria-label="Dashboard">
         <!-- Device Status & Profile Card -->
         <article class="glass-card highlight-border">
-          <div class="row-between wrap-gap">
-            <div id="connectionBadge" class="status-pill offline">
+          <div class="status-top-row">
+            <div id="connectionBadge" class="status-pill sim" role="status">
               <span class="pulse-dot"></span>
               <span id="connectionBadgeText">DEVICE OFFLINE • SIM</span>
             </div>
 
-            <button id="powerSourceBtn" class="chip-btn" type="button" aria-label="Cycle power source">
-              <span aria-hidden="true">⚡</span>
+            <button id="powerSourceBtn" class="chip-btn" type="button" aria-label="Switch power source display">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4zM13 18h-2v-5H9l4-7v5h2l-2 7z"/></svg>
               <span id="powerSourceText">Dual 18650 • 86%</span>
             </button>
           </div>
 
           <div class="row-between meta-row">
-            <div>
-              <p class="meta-label">Sync Engine</p>
+            <div class="flex-1">
+              <p class="meta-label">Active Plant Profile</p>
               <p id="syncStatusText" class="meta-status">Simulation Mode • Heartbeat V7 #0</p>
             </div>
             <label class="switch-row" for="simModeToggle">
-              <span class="meta-label">Sim</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="var(--primary)" aria-hidden="true"><path d="M7 2v2h1v14a4 4 0 0 0 8 0V4h1V2H7zm7 16a2 2 0 1 1-4 0v-6h4v6zm0-8h-4V4h4v6z"/></svg>
+              <span class="meta-label strong">Sim</span>
               <input id="simModeToggle" type="checkbox" class="toggle-input" checked />
               <span class="toggle-track" aria-hidden="true"></span>
             </label>
@@ -83,7 +86,7 @@
 
         <!-- Low Water Warning Banner -->
         <div id="lowWaterBanner" class="alert-banner hidden" role="alert">
-          <span class="alert-icon" aria-hidden="true">⚠</span>
+          <svg class="alert-svg" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
           <div>
             <h2 class="alert-title">Low Water Tank Alert (<span id="alertTankPct">15</span>%)</h2>
             <p class="alert-desc">Reservoir is below 20%. Refill soon to prevent dry-run pump lockout.</p>
@@ -93,7 +96,7 @@
         <!-- Primary Gauges: Soil Moisture & Water Tank -->
         <div class="grid-2">
           <article class="glass-card center-card">
-            <h2 class="card-kicker">Soil Moisture (V0)</h2>
+            <h2 class="card-kicker">Soil Moisture</h2>
             <div class="gauge-wrap">
               <svg class="gauge-svg" viewBox="0 0 120 120" aria-hidden="true">
                 <circle class="gauge-bg" cx="60" cy="60" r="50" />
@@ -108,7 +111,7 @@
           </article>
 
           <article class="glass-card center-card">
-            <h2 class="card-kicker">Water Tank (V1)</h2>
+            <h2 class="card-kicker">Water Tank</h2>
             <div class="tank-visual" aria-hidden="true">
               <div id="tankFillBar" class="tank-fill" style="height: 75%;"></div>
               <span id="tankValue" class="tank-pct mono">75%</span>
@@ -120,17 +123,21 @@
         <!-- Temperature & Humidity Cards -->
         <div class="grid-2">
           <article class="glass-card metric-row-card">
-            <div class="icon-circle warn-bg" aria-hidden="true">🌡</div>
-            <div>
-              <p class="card-kicker">Temperature (V2)</p>
+            <div class="icon-circle warn-bg" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M15 13V5a3 3 0 0 0-6 0v8a5 5 0 1 0 6 0zm-3-9a1 1 0 0 1 1 1v3h-2V5a1 1 0 0 1 1-1z"/></svg>
+            </div>
+            <div class="metric-copy">
+              <p class="card-kicker">Temperature</p>
               <p id="tempValue" class="metric-med mono">26.4°C</p>
             </div>
           </article>
 
           <article class="glass-card metric-row-card">
-            <div class="icon-circle water-bg" aria-hidden="true">💧</div>
-            <div>
-              <p class="card-kicker">Humidity (V3)</p>
+            <div class="icon-circle water-bg" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <div class="metric-copy">
+              <p class="card-kicker">Humidity</p>
               <p id="humidityValue" class="metric-med mono">61%</p>
             </div>
           </article>
@@ -140,8 +147,10 @@
         <article id="pumpControlCard" class="glass-card">
           <div class="row-between wrap-gap">
             <div class="pump-head">
-              <div id="pumpIconCircle" class="icon-circle neutral-bg" aria-hidden="true">🚿</div>
-              <div>
+              <div id="pumpIconCircle" class="icon-circle neutral-bg" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              </div>
+              <div class="flex-1">
                 <div class="row-inline">
                   <h2 class="card-title">Water Pump Control</h2>
                   <span id="pumpSyncBadge" class="sync-badge hidden">
@@ -161,8 +170,8 @@
           <hr class="divider" />
 
           <div class="row-between">
-            <div>
-              <h3 class="card-subtitle">Auto-Irrigation Mode (V5)</h3>
+            <div class="flex-1">
+              <h3 class="card-subtitle">Auto-Irrigation Mode</h3>
               <p id="autoRuleText" class="meta-label">Auto-start below 30% and stop at 70%</p>
             </div>
             <label class="switch-row" for="autoModeToggle">
@@ -174,7 +183,7 @@
           <div class="threshold-grid">
             <div>
               <label class="slider-label" for="minThresholdSlider">
-                Start &lt; <strong id="minThresholdLabel" class="warn-text">30%</strong> (V6)
+                Start &lt; <strong id="minThresholdLabel" class="warn-text">30%</strong>
               </label>
               <input id="minThresholdSlider" type="range" min="10" max="80" value="30" />
             </div>
@@ -185,6 +194,23 @@
               <input id="maxThresholdSlider" type="range" min="20" max="95" value="70" />
             </div>
           </div>
+        </article>
+
+        <!-- AquaBot Agronomy AI (Native Android App) -->
+        <article class="glass-card ai-callout-card">
+          <div class="row-between">
+            <div class="row-inline">
+              <div class="icon-circle optimal-bg" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2l2.12 6.36L20.5 10.5l-6.38 2.14L12 19l-2.12-6.36L3.5 10.5l6.38-2.14L12 2zm7 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z"/></svg>
+              </div>
+              <div>
+                <h2 class="card-title">AquaBot Agronomy AI</h2>
+                <p class="meta-label">Powered by Gemini AI inside the Native Android App</p>
+              </div>
+            </div>
+            <span class="mini-pill">APK</span>
+          </div>
+          <p class="body-muted mt-8">Live AI plant care recommendations, High Thinking analysis, and multi-turn AquaBot chat run securely via Firebase AI Logic in the native Android APK (no fake browser responses).</p>
         </article>
 
         <!-- Watering Activity Log -->
@@ -229,7 +255,7 @@
             <label class="field-label" for="wifiPassInput">Wi-Fi Password</label>
             <input id="wifiPassInput" class="text-input" type="password" placeholder="Enter router password" />
 
-            <button id="sendWifiProvisionBtn" class="btn-primary full-width" type="button">
+            <button id="sendWifiProvisionBtn" class="btn-primary full-width mt-12" type="button">
               Send to 192.168.4.1/wifisave
             </button>
             <div class="grid-2 mt-8">
@@ -245,17 +271,17 @@
           <div id="wizardStep3" class="wizard-pane">
             <h3 class="card-subtitle">Blynk Auth Token or Firebase URL</h3>
             <p class="body-muted">Reconnect to your home Wi-Fi, then save your Blynk Auth Token (V0–V7) or Firebase RTDB URL to start 1.5s live polling.</p>
-            <button id="jumpCloudFormBtn" class="btn-primary full-width" type="button">Configure Cloud Sync Below</button>
+            <button id="jumpCloudFormBtn" class="btn-primary full-width mt-12" type="button">Configure Cloud Sync Below</button>
           </div>
         </article>
 
         <!-- Cloud Sync Config Card -->
         <article class="glass-card" id="cloudConfigCard">
           <h2 class="card-title">Live Cloud Engine (Blynk + Firebase)</h2>
-          <p id="connectCloudStatus" class="meta-label">Saved in browser localStorage • Polls every 1.5 seconds</p>
+          <p id="connectCloudStatus" class="meta-label">Saved locally • Polls every 1.5 seconds</p>
 
           <div class="provider-row">
-            <button class="provider-chip active" data-provider="blynk" type="button">Blynk Cloud (V0–V7)</button>
+            <button class="provider-chip active" data-provider="blynk" type="button">Blynk (V0–V7)</button>
             <button class="provider-chip" data-provider="firebase" type="button">Firebase RTDB</button>
             <button class="provider-chip" data-provider="simulation" type="button">Simulation</button>
           </div>
@@ -278,7 +304,7 @@
 
         <!-- NodeMCU Sketch Card -->
         <article class="glass-card">
-          <div class="row-between">
+          <div class="row-between wrap-gap">
             <div>
               <h2 class="card-title">NodeMCU Arduino C++ Sketch</h2>
               <p class="meta-label">firmware/aqua_root_nodemcu.ino • WiFiManager + Blynk V0–V7</p>
@@ -298,7 +324,10 @@
       <!-- ==================== TAB 3: STORE ==================== -->
       <section id="view-store" class="tab-view" aria-label="Store">
         <div class="section-head">
-          <h2 class="section-title">Hardware Kits &amp; Sensors</h2>
+          <div>
+            <h2 class="section-title">Hardware Kits &amp; Sensors</h2>
+            <p class="meta-label">Delivery Desk: ARI.Delivery.in@gmail.com</p>
+          </div>
           <button id="openCartBtn" class="btn-primary small-btn" type="button">
             Cart (<span id="cartCountText">0</span>)
           </button>
@@ -315,11 +344,18 @@
       <!-- ==================== TAB 4: SUPPORT ==================== -->
       <section id="view-support" class="tab-view" aria-label="Support">
         <article class="glass-card highlight-border">
-          <h2 class="card-title">AQUA ROOT INNOVATOR</h2>
-          <p class="body-muted">Precision IoT drip irrigation powered by NodeMCU ESP8266, corrosion-proof capacitive sensing, and real-time Blynk/Firebase telemetry.</p>
-          <div class="grid-2 mt-12">
-            <a class="btn-primary center-btn" href="mailto:ARI.Official.in@gmail.com?subject=AQUA%20ROOT%20Support">Email Official</a>
-            <a class="btn-outline center-btn" href="https://instagram.com/ARI.Oficial.in" target="_blank" rel="noopener noreferrer">@ARI.Oficial.in</a>
+          <div class="brand-lockup mb-12">
+            <img class="brand-logo" src="./assets/logo.png" alt="AQUA ROOT INNOVATOR logo" width="44" height="44" />
+            <div>
+              <h2 class="card-title">AQUA ROOT INNOVATOR</h2>
+              <p class="meta-label">Precision IoT Smart Drip Irrigation</p>
+            </div>
+          </div>
+          <p class="body-muted">Powered by NodeMCU ESP8266, corrosion-proof capacitive soil sensing, real-time Blynk/Firebase telemetry, and Gemini AI agronomy in the native Android app.</p>
+          <div class="stack-list mt-12">
+            <a class="btn-primary center-btn" href="mailto:ARI.Official.in@gmail.com?subject=AQUA%20ROOT%20Support">Official: ARI.Official.in@gmail.com</a>
+            <a class="btn-secondary center-btn" href="mailto:ARI.Delivery.in@gmail.com?subject=AQUA%20ROOT%20Order%20Inquiry">Orders: ARI.Delivery.in@gmail.com</a>
+            <a class="btn-outline center-btn" href="https://instagram.com/ari.official.in" target="_blank" rel="noopener noreferrer">Instagram @ari.official.in</a>
           </div>
         </article>
 
@@ -341,23 +377,31 @@
       </section>
     </main>
 
-    <!-- Bottom Navigation Bar -->
+    <!-- Bottom Navigation Bar (Material 3 Vector Icons) -->
     <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation">
       <button class="nav-btn active" data-tab="dashboard" type="button">
-        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        </span>
         <span>Dashboard</span>
       </button>
       <button class="nav-btn" data-tab="connect" type="button">
-        <span class="nav-icon" aria-hidden="true">📡</span>
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 0 0-6 0zm-4-4l2 2a7.074 7.074 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+        </span>
         <span>Connect</span>
       </button>
       <button class="nav-btn" data-tab="store" type="button">
-        <span class="nav-icon" aria-hidden="true">🛒</span>
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm6 16H6V8h2v2c0 .55.45 1 1 1s1-.45 1-1V8h4v2c0 .55.45 1 1 1s1-.45 1-1V8h2v12z"/></svg>
+        </span>
         <span>Store</span>
         <span id="cartNavBadge" class="nav-badge hidden">0</span>
       </button>
       <button class="nav-btn" data-tab="support" type="button">
-        <span class="nav-icon" aria-hidden="true">🛠</span>
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 1a9 9 0 0 0-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h4v1h-7v2h6c1.66 0 3-1.34 3-3V10a9 9 0 0 0-9-9z"/></svg>
+        </span>
         <span>Support</span>
       </button>
     </nav>
@@ -368,7 +412,9 @@
     <div class="modal-sheet">
       <div class="row-between">
         <h2 id="cartModalTitle" class="card-title">Cart &amp; Checkout</h2>
-        <button id="closeCartModalBtn" class="icon-btn" type="button" aria-label="Close checkout">✕</button>
+        <button id="closeCartModalBtn" class="icon-btn" type="button" aria-label="Close checkout">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
       </div>
       <div id="cartItemsContainer" class="stack-list mt-12"></div>
       <div id="checkoutFormWrapper" class="mt-12">
@@ -404,7 +450,9 @@
     <div class="modal-sheet">
       <div class="row-between">
         <h2 id="orderConfirmTitle" class="card-title optimal-text">Order Placed!</h2>
-        <button id="closeOrderModalBtn" class="icon-btn" type="button" aria-label="Close confirmation">✕</button>
+        <button id="closeOrderModalBtn" class="icon-btn" type="button" aria-label="Close confirmation">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
       </div>
       <p id="orderConfirmSummary" class="body-muted mt-12"></p>
       <div class="stack-list mt-12">

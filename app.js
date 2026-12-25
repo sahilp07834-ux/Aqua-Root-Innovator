@@ -25,21 +25,40 @@
       name: "AQUA ROOT INNOVATOR Pro Kit",
       subtitle: "NodeMCU + Capacitive Soil Sensor + Tank Sensor + OLED + IP65 Box",
       priceInr: 1499,
-      badge: "Bestseller"
+      badge: "Bestseller",
+      image: "./assets/img_pro_kit.jpg",
+      specs: [
+        "NodeMCU ESP8266 Wi-Fi Core",
+        "0.96\" OLED Live Telemetry Display",
+        "Corrosion-Proof Capacitive Sensor + Tank Sonar",
+        "IP65 Weatherproof Enclosure + Dual 18650 Support"
+      ]
     },
     {
       id: "ari_soil_sensor",
       name: "Extra Capacitive Soil Moisture Sensor v1.2",
-      subtitle: "Corrosion-proof analog probe with waterproof lead",
+      subtitle: "Anti-corrosion PCB probe with waterproof silicone lead",
       priceInr: 199,
-      badge: "Expansion"
+      badge: "Expansion",
+      image: "./assets/img_soil_sensor.jpg",
+      specs: [
+        "3.3V–5.5V Operating Range",
+        "Analog Output (A0 Compatible)",
+        "Zero Electrolysis Corrosion"
+      ]
     },
     {
       id: "ari_drip_pipe",
       name: "5-Meter Micro Drip Irrigation Pipe & Nozzle Set",
-      subtitle: "UV-stabilized 4/7mm tubing with 8 adjustable brass emitters",
+      subtitle: "UV-stabilized 4/7mm line with adjustable brass emitters & tees",
       priceInr: 249,
-      badge: "Accessory"
+      badge: "Accessory",
+      image: "./assets/img_drip_pipe.jpg",
+      specs: [
+        "5m Flexible Micro Tubing",
+        "8x Adjustable Brass Drip Nozzles",
+        "8x T-Connectors & End Caps"
+      ]
     }
   ];
 
@@ -156,11 +175,14 @@
   }
 
   // ---------- Theme ----------
+  const SUN_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 17a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1zM4.22 5.64a1 1 0 0 1 1.42-1.42l1.41 1.42a1 1 0 1 1-1.41 1.41L4.22 5.64zm12.73 12.72a1 1 0 0 1 1.41-1.41l1.42 1.41a1 1 0 0 1-1.42 1.42l-1.41-1.42zM2 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1zm17 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1zM5.64 19.78a1 1 0 0 1-1.42-1.42l1.42-1.41a1 1 0 0 1 1.41 1.41l-1.41 1.42zM18.36 7.05a1 1 0 0 1-1.41-1.41l1.41-1.42a1 1 0 1 1 1.42 1.42l-1.42 1.41z"/></svg>`;
+  const MOON_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.3 2a10 10 0 1 0 9.7 12.5A8 8 0 0 1 12.3 2z"/></svg>`;
+
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    $("themeIcon").textContent = theme === "dark" ? "☀" : "🌙";
+    $("themeIcon").innerHTML = theme === "dark" ? SUN_SVG : MOON_SVG;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#05130f" : "#f0fdf8");
+    if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#044D39" : "#f1f8f5");
     saveJson(STORAGE_KEYS.THEME, theme);
   }
 
@@ -635,26 +657,53 @@
   }
 
   function renderStore() {
-    $("storeCatalogList").innerHTML = STORE_PRODUCTS.map(
-      (p) => `
+    $("storeCatalogList").innerHTML = STORE_PRODUCTS.map((p) => {
+      const qty = state.cart[p.id] || 0;
+      const specsHtml = (p.specs || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
+      const actionHtml =
+        qty === 0
+          ? `<button type="button" class="btn-primary small-btn" data-add-cart="${p.id}">Add to Cart</button>`
+          : `<div class="qty-pill">
+               <button class="qty-btn" type="button" data-card-qty="-1" data-prod="${p.id}" aria-label="Decrease quantity">−</button>
+               <span class="mono">${qty}</span>
+               <button class="qty-btn" type="button" data-card-qty="1" data-prod="${p.id}" aria-label="Increase quantity">+</button>
+             </div>`;
+      return `
       <article class="glass-card product-card">
-        <div class="row-between">
-          <span class="mini-pill">${escapeHtml(p.badge)}</span>
-          <span class="price-tag mono">₹${p.priceInr.toLocaleString("en-IN")}</span>
+        <div class="product-media">
+          <img class="product-img" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+          <span class="mini-pill product-badge-overlay">${escapeHtml(p.badge)}</span>
         </div>
-        <h3 class="card-title">${escapeHtml(p.name)}</h3>
-        <p class="body-muted">${escapeHtml(p.subtitle)}</p>
-        <button type="button" class="btn-primary full-width mt-8" data-add-cart="${p.id}">Add to Cart</button>
-      </article>`
-    ).join("");
+        <div>
+          <h3 class="card-title">${escapeHtml(p.name)}</h3>
+          <p class="body-muted">${escapeHtml(p.subtitle)}</p>
+        </div>
+        <ul class="product-specs">${specsHtml}</ul>
+        <div class="row-between">
+          <span class="price-tag mono">₹${p.priceInr.toLocaleString("en-IN")}</span>
+          ${actionHtml}
+        </div>
+      </article>`;
+    }).join("");
 
     $("storeCatalogList").querySelectorAll("[data-add-cart]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.addCart;
         state.cart[id] = (state.cart[id] || 0) + 1;
         saveJson(STORAGE_KEYS.CART, state.cart);
-        renderCartBadge();
+        renderStore();
         showToast("Added item to cart");
+      });
+    });
+
+    $("storeCatalogList").querySelectorAll("[data-card-qty]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.prod;
+        const next = (state.cart[id] || 0) + Number(btn.dataset.cardQty);
+        if (next <= 0) delete state.cart[id];
+        else state.cart[id] = next;
+        saveJson(STORAGE_KEYS.CART, state.cart);
+        renderStore();
       });
     });
 
