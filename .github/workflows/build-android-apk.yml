@@ -28,7 +28,7 @@ jobs:
           java-version: "21"
 
       - name: Cache Gradle dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.gradle/caches
@@ -48,7 +48,7 @@ jobs:
             SDKMANAGER="$(command -v sdkmanager || true)"
           fi
           if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
-            echo "Error: sdkmanager not found under ${SDK_ROOT}"
+            echo "::error::sdkmanager not found under ${SDK_ROOT}"
             exit 1
           fi
 
@@ -82,10 +82,10 @@ jobs:
             echo "::notice::Generated fresh debug.keystore. If an older build is already installed on your phone, uninstall it first."
           fi
 
-          test -s debug.keystore || { echo "Error: debug.keystore is empty or invalid"; exit 1; }
+          test -s debug.keystore || { echo "::error::debug.keystore is empty or invalid"; exit 1; }
           keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey > /dev/null
 
-      - name: Ensure .env file exists for Secrets Gradle Plugin
+      - name: Preflight check (Gradle wrapper, .env, google-services.json)
         run: |
           if [ ! -f ".env" ] && [ -f ".env.example" ]; then
             cp .env.example .env
@@ -93,13 +93,46 @@ jobs:
             touch .env
           fi
 
+          if [ ! -f "app/google-services.json" ]; then
+            echo "::warning::app/google-services.json is missing in this repo. Build will continue using WARN passthrough, but Firebase Auth/AI require google-services.json."
+          fi
+
+          if [ ! -f "app/build.gradle.kts" ]; then
+            echo "::error::Missing app/build.gradle.kts — ensure the full Android 'app/' folder is pushed to GitHub."
+            exit 1
+          fi
+
+          if [ -f "gradlew" ] && [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            chmod +x gradlew
+            echo "GRADLE_CMD=./gradlew" >> "$GITHUB_ENV"
+            echo "Using repository Gradle wrapper (./gradlew)."
+          else
+            echo "::notice::gradle-wrapper.jar missing — downloading Gradle 9.3.1 CLI for this build."
+            curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle-9.3.1.zip
+            unzip -q /tmp/gradle-9.3.1.zip -d /tmp/gradle-dist
+            echo "GRADLE_CMD=/tmp/gradle-dist/gradle-9.3.1/bin/gradle" >> "$GITHUB_ENV"
+          fi
+
       - name: Build Native Android Debug APK (:app:assembleDebug)
         run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          set +e
+          "$GRADLE_CMD" :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee /tmp/gradle_build.log
+          BUILD_EXIT=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$BUILD_EXIT" -ne 0 ]; then
+            echo "::error::Gradle build failed (exit ${BUILD_EXIT}). See Build Summary or job log for exact error."
+            {
+              echo "### Gradle Build Failure (exit ${BUILD_EXIT})"
+              echo '```text'
+              tail -n 60 /tmp/gradle_build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$BUILD_EXIT"
+          fi
 
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$APK_PATH" || { echo "Error: $APK_PATH not found"; exit 1; }
+          test -f "$APK_PATH" || { echo "::error::$APK_PATH not found after successful build"; exit 1; }
           cp "$APK_PATH" app-debug.apk
           ls -lh app-debug.apk
 
