@@ -26,6 +26,8 @@ import com.example.model.StoreProduct
 import com.example.data.remote.LiveTelemetrySnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -163,6 +165,8 @@ class AquaRootViewModel(
 
     private val _isAiInsightLoading = MutableStateFlow(false)
     val isAiInsightLoading: StateFlow<Boolean> = _isAiInsightLoading.asStateFlow()
+
+    private var aiInsightJob: Job? = null
 
     private val _chatMessages = MutableStateFlow(
         listOf(
@@ -845,7 +849,9 @@ class AquaRootViewModel(
     }
 
     fun refreshAiInsight() {
-        viewModelScope.launch {
+        aiInsightJob?.cancel()
+        lateinit var launchedJob: Job
+        launchedJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             _isAiInsightLoading.value = true
             _aiError.value = null
             try {
@@ -856,16 +862,24 @@ class AquaRootViewModel(
                     deepThinking = _deepThinkingEnabled.value
                 )
                 result.onSuccess { insight ->
-                    _aiInsight.value = insight
+                    if (aiInsightJob === launchedJob) {
+                        _aiInsight.value = insight
+                    }
                 }.onFailure { err ->
-                    _aiError.value = err.localizedMessage ?: "Gemini analysis failed."
+                    if (aiInsightJob === launchedJob) {
+                        _aiError.value = err.localizedMessage ?: "Gemini analysis failed."
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } finally {
-                _isAiInsightLoading.value = false
+                if (aiInsightJob === launchedJob) {
+                    _isAiInsightLoading.value = false
+                }
             }
         }
+        aiInsightJob = launchedJob
+        launchedJob.start()
     }
 
     fun sendChatMessage(text: String) {
