@@ -42,16 +42,29 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+
           SDKMANAGER="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "Error: sdkmanager not found under ${SDK_ROOT}"
+            exit 1
+          fi
+
+          # Avoid SIGPIPE (exit 141) under bash -eo pipefail when piping `yes`
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0"
 
       - name: Restore debug signing keystore (matches AI Studio Preview)
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > debug.keystore
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > debug.keystore
             echo "Loaded debug.keystore from ANDROID_KEYSTORE_BASE64 secret."
           elif [ -f "debug.keystore.base64" ]; then
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
@@ -69,26 +82,35 @@ jobs:
             echo "::notice::Generated fresh debug.keystore. If an older build is already installed on your phone, uninstall it first."
           fi
 
+          test -s debug.keystore || { echo "Error: debug.keystore is empty or invalid"; exit 1; }
+          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey > /dev/null
+
       - name: Ensure .env file exists for Secrets Gradle Plugin
         run: |
           if [ ! -f ".env" ] && [ -f ".env.example" ]; then
             cp .env.example .env
+          elif [ ! -f ".env" ]; then
+            touch .env
           fi
 
-      - name: Build & verify Native Android Debug APK (:app:assembleDebug)
+      - name: Build Native Android Debug APK (:app:assembleDebug)
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK_PATH" || { echo "Error: $APK_PATH not found"; exit 1; }
-
-          BUILD_TOOLS="${ANDROID_HOME}/build-tools/36.0.0"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK_PATH"
-          "$BUILD_TOOLS/aapt2" dump badging "$APK_PATH" | head -n 15
-
           cp "$APK_PATH" app-debug.apk
           ls -lh app-debug.apk
+
+      - name: Verify APK signature & metadata
+        run: |
+          BUILD_TOOLS="${ANDROID_HOME}/build-tools/36.0.0"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs app-debug.apk
+          # Write to temp file instead of piping directly to `head` (avoids SIGPIPE exit 141 under pipefail)
+          "$BUILD_TOOLS/aapt2" dump badging app-debug.apk > /tmp/apk_badging.txt
+          head -n 15 /tmp/apk_badging.txt
+          rm -f /tmp/apk_badging.txt
 
       - name: Upload APK as GitHub Actions Artifact
         uses: actions/upload-artifact@v6
@@ -107,7 +129,7 @@ jobs:
 
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" app-debug.apk --clobber
-            gh release edit "$RELEASE_TAG" --notes "$RELEASE_NOTES"
+            gh release edit "$RELEASE_TAG" --title "AQUA ROOT INNOVATOR (Latest Native APK)" --notes "$RELEASE_NOTES" || true
           else
             gh release create "$RELEASE_TAG" app-debug.apk \
               --title "AQUA ROOT INNOVATOR (Latest Native APK)" \
