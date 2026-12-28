@@ -84,6 +84,26 @@ interface AiAgronomyRepository {
     ): Flow<String>
 }
 
+class UnavailableAiAgronomyRepository(
+    private val reason: String = "AquaBot Gemini AI requires app/google-services.json in this build. Add GOOGLE_SERVICES_JSON in GitHub Actions Secrets and rebuild to enable live AI."
+) : AiAgronomyRepository {
+    override suspend fun analyzeIrrigationPlan(
+        telemetry: SensorTelemetry,
+        plant: PlantProfile,
+        deepThinking: Boolean
+    ): Result<AiInsightResult> = Result.failure(IllegalStateException(reason))
+
+    override fun streamChatReply(
+        history: List<ChatMessage>,
+        userMessage: String,
+        telemetry: SensorTelemetry,
+        plant: PlantProfile,
+        deepThinking: Boolean
+    ): Flow<String> = flow {
+        throw IllegalStateException(reason)
+    }
+}
+
 class FirebaseAiAgronomyRepository : AiAgronomyRepository {
 
     private val insightSchema = Schema.obj(

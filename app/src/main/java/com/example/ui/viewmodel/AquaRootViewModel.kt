@@ -56,9 +56,9 @@ sealed interface ProvisioningState {
 class AquaRootViewModel(
     private val prefsRepo: PreferencesRepository,
     private val dao: AquaRootDao,
-    private val firestoreRepo: FirestoreSyncRepository,
+    private val firestoreRepo: FirestoreSyncRepository?,
     private val aiRepository: AiAgronomyRepository,
-    private val currentUserId: String
+    private val currentUserId: String = "local"
 ) : ViewModel() {
 
     private val rtdbClient = FirebaseRtdbRestClient()
@@ -69,62 +69,68 @@ class AquaRootViewModel(
         initialValue = UserSettings()
     )
 
-    // Cloud Firestore live activity logs (with two-tier error unwrapping)
-    val activityLogs: StateFlow<List<ActivityLogEntity>> = firestoreRepo.observeActivityLogs(currentUserId)
-        .map { docs ->
-            docs.mapIndexed { idx, doc ->
-                ActivityLogEntity(
-                    id = doc.id.hashCode().toLong().let { if (it == 0L) idx.toLong() + 1 else it },
-                    title = doc.title,
-                    detail = doc.detail,
-                    eventType = doc.eventType,
-                    timestampMs = doc.createdAt?.toDate()?.time ?: System.currentTimeMillis()
-                )
+    // Cloud Firestore live activity logs (falls back to Room in Local Mode)
+    val activityLogs: StateFlow<List<ActivityLogEntity>> = (
+        firestoreRepo?.observeActivityLogs(currentUserId)
+            ?.map { docs ->
+                docs.mapIndexed { idx, doc ->
+                    ActivityLogEntity(
+                        id = doc.id.hashCode().toLong().let { if (it == 0L) idx.toLong() + 1 else it },
+                        title = doc.title,
+                        detail = doc.detail,
+                        eventType = doc.eventType,
+                        timestampMs = doc.createdAt?.toDate()?.time ?: System.currentTimeMillis()
+                    )
+                }
             }
-        }
-        .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing Firestore activity logs", rootError)
-            _toastMessage.value = "Firestore sync warning: ${rootError.message ?: "Unable to load logs"}"
-            emit(dao.observeActivityLogs().first())
-        }
+            ?.catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                val rootError = firestoreError ?: error
+                Log.w(TAG, "Error observing Firestore activity logs", rootError)
+                _toastMessage.value = "Firestore sync warning: ${rootError.message ?: "Unable to load logs"}"
+                emit(dao.observeActivityLogs().first())
+            }
+            ?: dao.observeActivityLogs()
+        )
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
             initialValue = emptyList()
         )
 
-    // Cloud Firestore live orders (with two-tier error unwrapping)
-    val orders: StateFlow<List<OrderEntity>> = firestoreRepo.observeOrders(currentUserId)
-        .map { docs ->
-            docs.map { doc ->
-                OrderEntity(
-                    orderId = doc.orderCode.ifBlank { "#${doc.id}" },
-                    customerName = doc.customerName,
-                    phone = doc.phone,
-                    deliveryAddress = doc.deliveryAddress,
-                    paymentMethod = doc.paymentMethod,
-                    itemsSummary = doc.itemsSummary,
-                    totalInr = doc.totalInr.toInt(),
-                    status = doc.status,
-                    createdAtMs = doc.createdAt?.toDate()?.time ?: System.currentTimeMillis()
-                )
+    // Cloud Firestore live orders (falls back to Room in Local Mode)
+    val orders: StateFlow<List<OrderEntity>> = (
+        firestoreRepo?.observeOrders(currentUserId)
+            ?.map { docs ->
+                docs.map { doc ->
+                    OrderEntity(
+                        orderId = doc.orderCode.ifBlank { "#${doc.id}" },
+                        customerName = doc.customerName,
+                        phone = doc.phone,
+                        deliveryAddress = doc.deliveryAddress,
+                        paymentMethod = doc.paymentMethod,
+                        itemsSummary = doc.itemsSummary,
+                        totalInr = doc.totalInr.toInt(),
+                        status = doc.status,
+                        createdAtMs = doc.createdAt?.toDate()?.time ?: System.currentTimeMillis()
+                    )
+                }
             }
-        }
-        .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing Firestore orders", rootError)
-            _toastMessage.value = "Firestore orders sync warning: ${rootError.message ?: "Unable to load orders"}"
-            emit(dao.observeOrders().first())
-        }
+            ?.catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                val rootError = firestoreError ?: error
+                Log.w(TAG, "Error observing Firestore orders", rootError)
+                _toastMessage.value = "Firestore orders sync warning: ${rootError.message ?: "Unable to load orders"}"
+                emit(dao.observeOrders().first())
+            }
+            ?: dao.observeOrders()
+        )
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
@@ -137,7 +143,13 @@ class AquaRootViewModel(
     private val _pumpElapsedSeconds = MutableStateFlow(0L)
     val pumpElapsedSeconds: StateFlow<Long> = _pumpElapsedSeconds.asStateFlow()
 
-    private val _cloudSyncStatus = MutableStateFlow("Cloud Firestore Connected • Demo Sensor Sim")
+    private val _cloudSyncStatus = MutableStateFlow(
+        if (firestoreRepo != null) {
+            "Cloud Firestore Connected • Demo Sensor Sim"
+        } else {
+            "Local Mode • Demo Sensor Sim (Blynk/RTDB Ready)"
+        }
+    )
     val cloudSyncStatus: StateFlow<String> = _cloudSyncStatus.asStateFlow()
 
     private val _provisioningState = MutableStateFlow<ProvisioningState>(ProvisioningState.Idle)
@@ -212,33 +224,36 @@ class AquaRootViewModel(
             refreshAiInsight()
         }
 
-        // Hydrate profile from Cloud Firestore for multi-device sync
-        viewModelScope.launch {
-            firestoreRepo.observeProfile(currentUserId)
-                .catch { error ->
-                    val firestoreError = generateSequence(error) { it.cause }
-                        .filterIsInstance<FirebaseFirestoreException>()
-                        .firstOrNull()
-                    if (firestoreError == null && error is CancellationException) throw error
-                    Log.w(TAG, "Profile sync warning", firestoreError ?: error)
-                }
-                .collect { doc ->
-                    if (doc != null) {
-                        val power = PowerSource.entries.firstOrNull { it.name == doc.powerSource }
-                            ?: PowerSource.DUAL_18650
-                        prefsRepo.setPlantProfile(
-                            doc.selectedPlantId,
-                            doc.minThreshold.toInt(),
-                            doc.maxThreshold.toInt()
-                        )
-                        prefsRepo.setAutoIrrigation(
-                            doc.autoMode,
-                            doc.minThreshold.toInt(),
-                            doc.maxThreshold.toInt()
-                        )
-                        prefsRepo.setPowerSource(power)
+        // Hydrate profile from Cloud Firestore for multi-device sync (when configured)
+        val repo = firestoreRepo
+        if (repo != null) {
+            viewModelScope.launch {
+                repo.observeProfile(currentUserId)
+                    .catch { error ->
+                        val firestoreError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (firestoreError == null && error is CancellationException) throw error
+                        Log.w(TAG, "Profile sync warning", firestoreError ?: error)
                     }
-                }
+                    .collect { doc ->
+                        if (doc != null) {
+                            val power = PowerSource.entries.firstOrNull { it.name == doc.powerSource }
+                                ?: PowerSource.DUAL_18650
+                            prefsRepo.setPlantProfile(
+                                doc.selectedPlantId,
+                                doc.minThreshold.toInt(),
+                                doc.maxThreshold.toInt()
+                            )
+                            prefsRepo.setAutoIrrigation(
+                                doc.autoMode,
+                                doc.minThreshold.toInt(),
+                                doc.maxThreshold.toInt()
+                            )
+                            prefsRepo.setPowerSource(power)
+                        }
+                    }
+            }
         }
 
         viewModelScope.launch {
@@ -307,7 +322,19 @@ class AquaRootViewModel(
     }
 
     private suspend fun seedCloudProfileAndLogsIfEmpty(initialSettings: UserSettings) {
-        val existingLogs = firestoreRepo.observeActivityLogs(currentUserId)
+        val repo = firestoreRepo
+        if (repo == null) {
+            if (dao.observeActivityLogs().first().isEmpty()) {
+                logEvent(
+                    "AQUA ROOT INNOVATOR Ready",
+                    "Local Mode active • Blynk V0–V7, RTDB & Demo Sim ready",
+                    "CLOUD_SYNC"
+                )
+            }
+            return
+        }
+
+        val existingLogs = repo.observeActivityLogs(currentUserId)
             .catch { error ->
                 val firestoreError = generateSequence(error) { it.cause }
                     .filterIsInstance<FirebaseFirestoreException>()
@@ -318,7 +345,7 @@ class AquaRootViewModel(
             .first()
 
         if (existingLogs.isEmpty()) {
-            firestoreRepo.upsertProfile(
+            repo.upsertProfile(
                 userId = currentUserId,
                 selectedPlantId = initialSettings.selectedPlantId,
                 autoMode = initialSettings.autoMode,
@@ -337,7 +364,11 @@ class AquaRootViewModel(
     }
 
     private suspend fun runSimulationTick(current: SensorTelemetry) {
-        _cloudSyncStatus.value = "Firestore Synced • Sensor Sim Mode"
+        _cloudSyncStatus.value = if (firestoreRepo != null) {
+            "Firestore Synced • Sensor Sim Mode"
+        } else {
+            "Local Mode • Sensor Sim (Blynk/RTDB Ready)"
+        }
         var nextMoisture = current.moisture
         var nextTank = current.tankLevel
         var nextPump = current.isPumpOn
@@ -490,8 +521,9 @@ class AquaRootViewModel(
     }
 
     private suspend fun syncProfileToFirestore() {
+        val repo = firestoreRepo ?: return
         val s = settings.value
-        firestoreRepo.upsertProfile(
+        repo.upsertProfile(
             userId = currentUserId,
             selectedPlantId = s.selectedPlantId,
             autoMode = s.autoMode,
@@ -683,15 +715,15 @@ class AquaRootViewModel(
 
     fun clearLogs() {
         viewModelScope.launch {
-            firestoreRepo.clearActivityLogs(currentUserId)
-                .onFailure { err -> _toastMessage.value = "Failed to clear logs: ${err.message}" }
+            firestoreRepo?.clearActivityLogs(currentUserId)
+                ?.onFailure { err -> _toastMessage.value = "Failed to clear logs: ${err.message}" }
             dao.clearActivityLogs()
         }
     }
 
     private suspend fun logEvent(title: String, detail: String, eventType: String) {
         dao.insertActivityLog(ActivityLogEntity(title = title, detail = detail, eventType = eventType))
-        firestoreRepo.addActivityLog(currentUserId, title, detail, eventType)
+        firestoreRepo?.addActivityLog(currentUserId, title, detail, eventType)
     }
 
     // Connect / Provisioning (192.168.4.1/wifisave + Blynk/RTDB)
@@ -819,7 +851,7 @@ class AquaRootViewModel(
         )
         viewModelScope.launch {
             dao.insertOrder(order)
-            firestoreRepo.createOrder(
+            firestoreRepo?.createOrder(
                 userId = currentUserId,
                 orderCode = orderCode,
                 customerName = order.customerName,
@@ -829,7 +861,7 @@ class AquaRootViewModel(
                 itemsSummary = order.itemsSummary,
                 totalInr = order.totalInr,
                 status = order.status
-            ).onFailure { err ->
+            )?.onFailure { err ->
                 _toastMessage.value = "Order saved locally; cloud sync error: ${err.message}"
             }
             _cartQuantities.value = emptyMap()

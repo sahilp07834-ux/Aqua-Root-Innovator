@@ -1,7 +1,9 @@
 package com.example
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,20 +13,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.LightMode
@@ -70,7 +66,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -79,6 +74,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.ai.FirebaseAiAgronomyRepository
+import com.example.data.ai.UnavailableAiAgronomyRepository
 import com.example.data.firebase.FirestoreSyncRepository
 import com.example.data.firebase.configureAppCheck
 import com.example.data.local.AquaRootDatabase
@@ -129,7 +125,10 @@ class MainActivity : ComponentActivity() {
         // STEP 1: Configure App Check with launch intent before any UI, ViewModels, or Firebase calls
         configureAppCheck(this, intent)
 
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         setContent {
             AppNavigation()
         }
@@ -149,8 +148,29 @@ fun AppNavigation() {
     }
 
     if (auth == null) {
-        AquaRootTheme(darkTheme = true) {
-            FirebaseConfigRequiredScreen()
+        key("local") {
+            val viewModel: AquaRootViewModel = viewModel(
+                key = "local",
+                factory = viewModelFactory {
+                    initializer {
+                        val app = checkNotNull(this[APPLICATION_KEY]) {
+                            "APPLICATION_KEY missing from CreationExtras"
+                        }
+                        AquaRootViewModel(
+                            prefsRepo = PreferencesRepository(app),
+                            dao = AquaRootDatabase.getInstance(app).dao(),
+                            firestoreRepo = null,
+                            aiRepository = UnavailableAiAgronomyRepository(),
+                            currentUserId = "local"
+                        )
+                    }
+                }
+            )
+            AquaRootApp(
+                viewModel = viewModel,
+                userDisplayName = "Smart Drip IoT",
+                isSignedIn = false
+            )
         }
         return
     }
@@ -160,7 +180,12 @@ fun AppNavigation() {
 
     if (user == null) {
         AquaRootTheme(darkTheme = true) {
-            AuthScreen(onAuthSuccess = { })
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                AuthScreen(onAuthSuccess = { })
+            }
         }
     } else {
         key(user.uid) {
@@ -185,94 +210,8 @@ fun AppNavigation() {
             )
             AquaRootApp(
                 viewModel = viewModel,
-                userDisplayName = user.displayName ?: user.email ?: "Signed in"
-            )
-        }
-    }
-}
-
-@Composable
-private fun FirebaseConfigRequiredScreen() {
-    val bgGradient = Brush.verticalGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
-            MaterialTheme.colorScheme.background
-        )
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(bgGradient)
-            .systemBarsPadding()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 460.dp)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.aqua_root_icon),
-                contentDescription = "AQUA ROOT INNOVATOR Logo",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(RoundedCornerShape(22.dp))
-            )
-            Text(
-                text = "AQUA ROOT INNOVATOR",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.CloudOff,
-                        contentDescription = "Firebase configuration missing",
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.size(32.dp)
-                    )
-                    Text(
-                        text = "Firebase Config Missing in This APK",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = "This build was compiled without app/google-services.json, so Google Sign-In, Cloud Firestore, and AquaBot Gemini AI cannot start.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Fix: Add GOOGLE_SERVICES_JSON (and ANDROID_KEYSTORE_BASE64) in GitHub Settings → Secrets and variables → Actions, then re-run Build Native Android APK and reinstall.",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-            Text(
-                text = "Support: ARI.Official.in@gmail.com • @ari.official.in",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                userDisplayName = user.displayName ?: user.email ?: "Signed in",
+                isSignedIn = true
             )
         }
     }
@@ -282,7 +221,8 @@ private fun FirebaseConfigRequiredScreen() {
 @Composable
 fun AquaRootApp(
     viewModel: AquaRootViewModel,
-    userDisplayName: String
+    userDisplayName: String,
+    isSignedIn: Boolean
 ) {
     val context = LocalContext.current
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -341,6 +281,7 @@ fun AquaRootApp(
                 .fillMaxSize()
                 .background(bgGradient),
             containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.0f),
+            contentColor = MaterialTheme.colorScheme.onBackground,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 TopAppBar(
@@ -395,14 +336,16 @@ fun AquaRootApp(
                                 contentDescription = if (settings.isDarkMode) "Switch to Light Mode" else "Switch to Dark Mode"
                             )
                         }
-                        IconButton(
-                            onClick = { signOut(credentialManager, coroutineScope) },
-                            modifier = Modifier.testTag("sign_out_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = "Sign out"
-                            )
+                        if (isSignedIn) {
+                            IconButton(
+                                onClick = { signOut(credentialManager, coroutineScope) },
+                                modifier = Modifier.testTag("sign_out_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = "Sign out"
+                                )
+                            }
                         }
                     }
                 )
